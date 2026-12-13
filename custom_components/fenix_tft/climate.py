@@ -13,6 +13,7 @@ from homeassistant.components.climate.const import (
     HVACMode,
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pyfenixcontrol import FenixControlError
 
@@ -161,6 +162,24 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
         # Result: Entity name = "Victory Port Kúpelňa",
         # Entity ID = "climate.victory_port_kupelna"
         self._attr_name = None
+
+        # HVAC mode restored by climate.turn_on: the last one in which the
+        # thermostat was on, the weekly program while unknown
+        self._last_on_mode = HVACMode.AUTO
+        self._remember_on_mode()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Track the last HVAC mode in which the thermostat was on."""
+        self._remember_on_mode()
+        super()._handle_coordinator_update()
+
+    def _remember_on_mode(self) -> None:
+        """Store the current HVAC mode unless off, unknown or set by a holiday."""
+        if self._device is None or self._is_holiday_active():
+            return
+        if (mode := self.hvac_mode) != HVACMode.OFF:
+            self._last_on_mode = mode
 
     def _get_preset_mode(self) -> str | None:
         """Get the current preset mode string from device data."""
@@ -317,7 +336,10 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
         # Also while off: Home Assistant rejects a target sent together with an
         # HVAC mode if the feature is missing. No target is shown then.
         return (
-            ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.PRESET_MODE
+            ClimateEntityFeature.TARGET_TEMPERATURE
+            | ClimateEntityFeature.PRESET_MODE
+            | ClimateEntityFeature.TURN_ON
+            | ClimateEntityFeature.TURN_OFF
         )
 
     @property
@@ -434,6 +456,7 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
             self.coordinator.update_device_preset_mode(
                 self._device_id, mode, target_temperature=temp
             )
+            self._remember_on_mode()
             self.async_write_ha_state()
             # Request fresh data from coordinator to update UI
             await self.coordinator.async_request_refresh()
@@ -495,6 +518,7 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
         # Update coordinator with optimistic data for immediate UI feedback
         self.coordinator.update_device_preset_mode(self._device_id, preset_value)
         # Force entity state update in Home Assistant
+        self._remember_on_mode()
         self.async_write_ha_state()
 
     async def async_handle_set_preset_mode_service(self, preset_mode: str) -> None:
@@ -502,6 +526,10 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
         normalized_preset = preset_mode.lower()
         canonical_preset = PRESET_CANONICAL_MAP.get(normalized_preset, preset_mode)
         await super().async_handle_set_preset_mode_service(canonical_preset)
+
+    async def async_turn_on(self) -> None:
+        """Turn on in the last used HVAC mode, the weekly program if unknown."""
+        await self.async_set_hvac_mode(self._last_on_mode)
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set new preset mode for special operations."""
@@ -548,6 +576,7 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
 
         # Update coordinator with optimistic data and force state update
         self.coordinator.update_device_preset_mode(self._device_id, preset_value)
+        self._remember_on_mode()
         self.async_write_ha_state()
 
     async def async_update(self) -> None:

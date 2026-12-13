@@ -664,6 +664,125 @@ async def test_set_hvac_mode_heat(hass, setup_integration, mock_client):
     )
 
 
+async def test_turn_on_off_supported(hass, setup_integration):
+    """The entity declares the turn on and turn off features."""
+    state = hass.states.get(_get_climate_entity_id(hass))
+    features = ClimateEntityFeature(state.attributes["supported_features"])
+    assert features & ClimateEntityFeature.TURN_ON
+    assert features & ClimateEntityFeature.TURN_OFF
+
+
+async def test_turn_off(hass, setup_integration, mock_client):
+    """Turning off switches the thermostat to the off mode."""
+    await hass.services.async_call(
+        "climate",
+        "turn_off",
+        {"entity_id": _get_climate_entity_id(hass)},
+        blocking=True,
+    )
+
+    mock_client.set_preset_mode.assert_called_once_with(MOCK_DEVICE_ID, PRESET_MODE_OFF)
+
+
+@pytest.mark.parametrize(
+    ("mode_before", "expected"),
+    [
+        (PRESET_MODE_MANUAL, PRESET_MODE_MANUAL),
+        (PRESET_MODE_PROGRAM, PRESET_MODE_PROGRAM),
+        (PRESET_MODE_BOOST, PRESET_MODE_PROGRAM),
+    ],
+)
+async def test_turn_on_restores_last_mode(
+    hass, mock_config_entry, mock_client, mode_before, expected
+):
+    """Turning on returns to the HVAC mode used before the thermostat went off."""
+    mock_client.get_devices.return_value = [
+        dataclasses.replace(MOCK_DEVICE, preset_mode=mode_before)
+    ]
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    entity_id = _get_climate_entity_id(hass)
+
+    await hass.services.async_call(
+        "climate", "turn_off", {"entity_id": entity_id}, blocking=True
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get(entity_id).state == HVACMode.OFF
+    mock_client.set_preset_mode.reset_mock()
+
+    await hass.services.async_call(
+        "climate", "turn_on", {"entity_id": entity_id}, blocking=True
+    )
+
+    mock_client.set_preset_mode.assert_called_once_with(MOCK_DEVICE_ID, expected)
+    expected_state = HVACMode.HEAT if expected == PRESET_MODE_MANUAL else HVACMode.AUTO
+    assert hass.states.get(entity_id).state == expected_state
+
+
+async def test_turn_on_after_mode_change_without_poll(
+    hass, setup_integration, mock_client
+):
+    """A mode chosen just before turning off is the one restored."""
+    entity_id = _get_climate_entity_id(hass)
+    assert hass.states.get(entity_id).state == HVACMode.HEAT
+
+    await hass.services.async_call(
+        "climate",
+        "set_hvac_mode",
+        {"entity_id": entity_id, "hvac_mode": HVACMode.AUTO},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "climate", "turn_off", {"entity_id": entity_id}, blocking=True
+    )
+    mock_client.set_preset_mode.reset_mock()
+
+    await hass.services.async_call(
+        "climate", "turn_on", {"entity_id": entity_id}, blocking=True
+    )
+
+    mock_client.set_preset_mode.assert_called_once_with(
+        MOCK_DEVICE_ID, PRESET_MODE_PROGRAM
+    )
+    assert hass.states.get(entity_id).state == HVACMode.AUTO
+
+
+async def test_turn_on_when_last_mode_unknown(hass, mock_config_entry, mock_client):
+    """A thermostat that was off at startup turns on in the weekly program."""
+    entity_id = await _setup_off(hass, mock_config_entry, mock_client)
+
+    await hass.services.async_call(
+        "climate", "turn_on", {"entity_id": entity_id}, blocking=True
+    )
+
+    mock_client.set_preset_mode.assert_called_once_with(
+        MOCK_DEVICE_ID, PRESET_MODE_PROGRAM
+    )
+    assert hass.states.get(entity_id).state == HVACMode.AUTO
+
+
+@pytest.mark.parametrize("service", ["turn_on", "turn_off"])
+async def test_turn_on_off_holiday_locked(
+    hass, mock_config_entry, mock_client, service
+):
+    """Turning on or off is blocked while a holiday is active."""
+    mock_client.get_devices.return_value = [MOCK_DEVICE_HOLIDAY]
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "climate",
+            service,
+            {"entity_id": _get_climate_entity_id(hass)},
+            blocking=True,
+        )
+
+    mock_client.set_preset_mode.assert_not_called()
+
+
 async def test_set_preset_mode(hass, setup_integration, mock_client):
     """Test that setting a preset mode calls the API with the correct int code."""
     entity_id = _get_climate_entity_id(hass)
