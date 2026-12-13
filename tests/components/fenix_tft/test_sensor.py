@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import dataclasses
+from datetime import timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import PropertyMock, patch
 
 import pytest
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.core import State
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from pyfenixcontrol import FenixControlConnectionError, FenixControlResponseError
+from pytest_homeassistant.common import mock_restore_cache_with_extra_data
 
 from custom_components.fenix_tft import sensor
 from custom_components.fenix_tft.const import (
@@ -20,7 +25,14 @@ from custom_components.fenix_tft.const import (
     PRESET_MODE_OFF,
 )
 
-from .conftest import MOCK_DEVICE, MOCK_DEVICE_HOLIDAY, MOCK_DEVICE_ID
+from .conftest import (
+    MOCK_DEVICE,
+    MOCK_DEVICE_HOLIDAY,
+    MOCK_DEVICE_ID,
+    MOCK_DEVICE_ID_2,
+    MOCK_ROOM_ID,
+    energy_bucket,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -498,3 +510,172 @@ async def test_removed_difference_sensors_are_cleaned_up(
         ), key
     # The other sensors stay
     _entity_id(hass, "ambient_temperature")
+
+
+ROOM_ENERGY_ENTITY = "sensor.home_living_room_energy"
+
+
+def _hours_ago(hours: int):
+    """Return the stamp of the TFT bucket covering the hour ``hours`` ago."""
+    hour = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    # TFT buckets are stamped with the end of the hour they cover
+    return hour - timedelta(hours=hours - 1)
+
+
+def _room_energy(hass: HomeAssistant) -> float:
+    """Return the room energy sensor's state in kWh."""
+    state = hass.states.get(ROOM_ENERGY_ENTITY)
+    assert state is not None
+    return float(state.state)
+
+
+def _buckets(mock_client, *hours_and_values: tuple[int, float]) -> None:
+    """Return these buckets (hours ago, Wh) on the next energy fetch."""
+    mock_client.get_room_energy.side_effect = None
+    mock_client.get_room_energy.return_value = [
+        energy_bucket(_hours_ago(hours), value) for hours, value in hours_and_values
+    ]
+
+
+async def test_room_energy_sensor(hass, mock_config_entry, mock_client):
+    """A room gets an energy total in kWh for the Energy Dashboard."""
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    entity_id = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{MOCK_ROOM_ID}_energy"
+    )
+    assert entity_id == ROOM_ENERGY_ENTITY
+    state = hass.states.get(entity_id)
+    assert state.attributes["unit_of_measurement"] == "kWh"
+    assert state.attributes["device_class"] == "energy"
+    assert state.attributes["state_class"] == "total_increasing"
+    entry = er.async_get(hass).async_get(entity_id)
+    assert entry.device_id is not None
+
+
+async def test_room_energy_starts_at_zero(hass, mock_config_entry, mock_client):
+    """Buckets published before the sensor existed are not counted."""
+    _buckets(mock_client, (3, 500.0), (2, 400.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    assert _room_energy(hass) == 0.0
+
+
+async def test_room_energy_counts_new_buckets(hass, mock_config_entry, mock_client):
+    """New hours are added, a grown bucket adds what it grew by."""
+    _buckets(mock_client, (3, 500.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    _buckets(mock_client, (3, 600.0), (2, 400.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == pytest.approx(0.5)
+
+    # The same buckets again change nothing
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == pytest.approx(0.5)
+
+
+async def test_room_energy_never_decreases(hass, mock_config_entry, mock_client):
+    """A bucket that comes back lower doesn't lower the total."""
+    _buckets(mock_client, (3, 500.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    _buckets(mock_client, (3, 500.0), (2, 400.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    _buckets(mock_client, (3, 100.0), (2, 300.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == pytest.approx(0.4)
+
+    # Growing back to the value counted before adds nothing
+    _buckets(mock_client, (3, 500.0), (2, 400.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == pytest.approx(0.4)
+
+
+async def test_room_energy_skips_current_hour(hass, mock_config_entry, mock_client):
+    """The bucket of the hour that is still running is counted once complete."""
+    _buckets(mock_client)
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    _buckets(mock_client, (0, 250.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == 0.0
+
+
+async def test_room_energy_keeps_total_when_fetch_fails(
+    hass, mock_config_entry, mock_client
+):
+    """A failed energy request keeps the total; the next one continues."""
+    _buckets(mock_client)
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    _buckets(mock_client, (2, 400.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    mock_client.get_room_energy.side_effect = FenixControlResponseError("boom", 500)
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == pytest.approx(0.4)
+
+    _buckets(mock_client, (2, 400.0), (1, 100.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == pytest.approx(0.5)
+
+
+async def test_room_energy_restored(hass, mock_config_entry, mock_client):
+    """After a restart the total continues and missed buckets are counted."""
+    counted = _hours_ago(3) - timedelta(hours=1)
+    mock_restore_cache_with_extra_data(
+        hass,
+        [
+            (
+                State(ROOM_ENERGY_ENTITY, "5.0"),
+                {"total": 5000.0, "counted": {counted.isoformat(): 500.0}},
+            )
+        ],
+    )
+    # One hour was published while Home Assistant was off
+    _buckets(mock_client, (3, 500.0), (2, 400.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    assert _room_energy(hass) == pytest.approx(5.4)
+
+
+async def test_room_energy_unreadable_restore(hass, mock_config_entry, mock_client):
+    """Stored data that can't be read starts the total again at 0."""
+    mock_restore_cache_with_extra_data(
+        hass, [(State(ROOM_ENERGY_ENTITY, "5.0"), {"total": "lots"})]
+    )
+    _buckets(mock_client, (2, 400.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    assert _room_energy(hass) == 0.0
+
+
+async def test_room_energy_one_sensor_per_room(hass, mock_config_entry, mock_client):
+    """A room with two thermostats has one total, on the lowest device ID."""
+    second = dataclasses.replace(MOCK_DEVICE, id=MOCK_DEVICE_ID_2, name="Second")
+    await _setup(hass, mock_config_entry, mock_client, second, MOCK_DEVICE)
+
+    registry = er.async_get(hass)
+    energy = [
+        entry
+        for entry in er.async_entries_for_config_entry(
+            registry, mock_config_entry.entry_id
+        )
+        if entry.unique_id.endswith("_energy")
+    ]
+    assert len(energy) == 1
+    device = dr.async_get(hass).async_get(energy[0].device_id)
+    assert (DOMAIN, MOCK_DEVICE_ID) in device.identifiers
+
+
+def test_room_energy_forgets_old_hours():
+    """Hours that left the polled window are no longer remembered."""
+    now = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
+    old = now - timedelta(days=3)
+    data = sensor.RoomEnergyData(total=100.0, counted={old: 100.0})
+
+    data.count({now - timedelta(hours=2): 50.0})
+
+    assert data.total == pytest.approx(150.0)
+    assert list(data.counted) == [now - timedelta(hours=2)]
+    assert sensor.RoomEnergyData.from_dict(data.as_dict()) == data

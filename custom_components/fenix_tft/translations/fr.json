@@ -96,6 +96,9 @@
       "connectivity_status": {
         "name": "Connectivité"
       },
+      "energy": {
+        "name": "Énergie"
+      },
       "daily_energy_consumption": {
         "name": "Consommation énergétique quotidienne"
       },

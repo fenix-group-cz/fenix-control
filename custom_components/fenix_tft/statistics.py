@@ -253,6 +253,27 @@ def convert_energy_api_data_to_statistics(
     return statistics
 
 
+def complete_hourly_energy(
+    buckets: list[EnergyMetric], bucket_offset: timedelta = ENERGY_BUCKET_OFFSET
+) -> dict[datetime, float]:
+    """
+    Return the energy (Wh) of each complete hour, keyed by the hour's start (UTC).
+
+    Each bucket is booked in the hour it covers (its stamp minus bucket_offset);
+    the current hour is left out until it is complete. Negative values count as 0.
+    """
+    now = dt_util.utcnow()
+    hourly: dict[datetime, float] = {}
+    for bucket in buckets:
+        if bucket.start is None:
+            continue
+        start = bucket.start - bucket_offset
+        if start + timedelta(hours=1) > now:
+            continue  # not complete yet
+        hourly[start] = hourly.get(start, 0.0) + max(bucket.processed_value, 0.0)
+    return hourly
+
+
 def recent_energy_statistic_id(room_id: str) -> str:
     """Return the external statistic ID of a room's hourly energy."""
     return f"{DOMAIN}:energy_{slugify(room_id)}"
@@ -312,15 +333,7 @@ async def async_import_recent_energy(
     so buckets that arrive late or change later fix the running sum of the
     hours after them. Returns the number of hours written.
     """
-    now = dt_util.utcnow()
-    hourly: dict[datetime, float] = {}
-    for bucket in buckets:
-        if bucket.start is None:
-            continue
-        start = bucket.start - bucket_offset
-        if start + timedelta(hours=1) > now:
-            continue  # not complete yet
-        hourly[start] = hourly.get(start, 0.0) + max(bucket.processed_value, 0.0)
+    hourly = complete_hourly_energy(buckets, bucket_offset)
     if not hourly:
         return 0
 
