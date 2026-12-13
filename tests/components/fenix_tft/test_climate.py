@@ -716,6 +716,36 @@ async def test_turn_on_restores_last_mode(
     )
 
     mock_client.set_preset_mode.assert_called_once_with(MOCK_DEVICE_ID, expected)
+    expected_state = HVACMode.HEAT if expected == PRESET_MODE_MANUAL else HVACMode.AUTO
+    assert hass.states.get(entity_id).state == expected_state
+
+
+async def test_turn_on_after_mode_change_without_poll(
+    hass, setup_integration, mock_client
+):
+    """A mode chosen just before turning off is the one restored."""
+    entity_id = _get_climate_entity_id(hass)
+    assert hass.states.get(entity_id).state == HVACMode.HEAT
+
+    await hass.services.async_call(
+        "climate",
+        "set_hvac_mode",
+        {"entity_id": entity_id, "hvac_mode": HVACMode.AUTO},
+        blocking=True,
+    )
+    await hass.services.async_call(
+        "climate", "turn_off", {"entity_id": entity_id}, blocking=True
+    )
+    mock_client.set_preset_mode.reset_mock()
+
+    await hass.services.async_call(
+        "climate", "turn_on", {"entity_id": entity_id}, blocking=True
+    )
+
+    mock_client.set_preset_mode.assert_called_once_with(
+        MOCK_DEVICE_ID, PRESET_MODE_PROGRAM
+    )
+    assert hass.states.get(entity_id).state == HVACMode.AUTO
 
 
 async def test_turn_on_when_last_mode_unknown(hass, mock_config_entry, mock_client):
@@ -729,6 +759,7 @@ async def test_turn_on_when_last_mode_unknown(hass, mock_config_entry, mock_clie
     mock_client.set_preset_mode.assert_called_once_with(
         MOCK_DEVICE_ID, PRESET_MODE_PROGRAM
     )
+    assert hass.states.get(entity_id).state == HVACMode.AUTO
 
 
 @pytest.mark.parametrize("service", ["turn_on", "turn_off"])

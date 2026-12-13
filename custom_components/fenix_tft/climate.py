@@ -456,6 +456,7 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
             self.coordinator.update_device_preset_mode(
                 self._device_id, mode, target_temperature=temp
             )
+            self._remember_on_mode()
             self.async_write_ha_state()
             # Request fresh data from coordinator to update UI
             await self.coordinator.async_request_refresh()
@@ -517,6 +518,7 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
         # Update coordinator with optimistic data for immediate UI feedback
         self.coordinator.update_device_preset_mode(self._device_id, preset_value)
         # Force entity state update in Home Assistant
+        self._remember_on_mode()
         self.async_write_ha_state()
 
     async def async_handle_set_preset_mode_service(self, preset_mode: str) -> None:
@@ -574,6 +576,7 @@ class FenixTFTClimate(FenixTFTEntity, ClimateEntity):
 
         # Update coordinator with optimistic data and force state update
         self.coordinator.update_device_preset_mode(self._device_id, preset_value)
+        self._remember_on_mode()
         self.async_write_ha_state()
 
     async def async_update(self) -> None:
