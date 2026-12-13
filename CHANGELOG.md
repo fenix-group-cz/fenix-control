@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.11.1] - 2026-12-13
+
 ### Added
 
 - The thermostats support the `climate.turn_on` and `climate.turn_off` actions. Turning on returns to the mode used before the thermostat was switched off (Manual or Program), or to Program if that is not known. Both are locked during a holiday, like the other controls.
