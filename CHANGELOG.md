@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Fenix TFT WiFi Home Assistant integration are documented here.
+All notable changes to the Fenix Control Home Assistant integration (formerly Fenix TFT WiFi) are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -9,15 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.11.0] - 2026-12-13
+
 ### Changed
 
+- The integration is now called **Fenix Control**, like the FENIX app (was "Fenix TFT WiFi Thermostat"). The name changes in the Marketplace, on the integrations page, in notifications and in repair messages. The domain stays `fenix_tft`, so entities, settings, automations and statistics are not affected.
 - The repository moved to [fenix-group-cz/fenix-control](https://github.com/fenix-group-cz/fenix-control). Links in the README and the integration's documentation and issue tracker links point to the new address. The old address redirects, so existing installations keep receiving updates.
 - README: the project status says where the repository is hosted and that the integration is installed from the Marketplace.
 - README: the integration is in the Marketplace catalog, so the instructions say to search for it instead of adding it from a link.
 - README: the introduction names the supported thermostats (TFT Wi-Fi, TFT Wi-Fi RF, WiFi Box) and says who develops and hosts the integration; the feature list mentions the hourly energy statistic and the Defrost and Boost presets; the HACS instructions for Home Assistant 2026.10 and older no longer add a custom repository.
 - The development instructions moved from the README to `CONTRIBUTING.md`, which now names Ruff instead of Black.
 - README: the Marketplace and HACS buttons open the repository under its new name, `fenix-group-cz/fenix-control`.
-- The integration is now called **Fenix Control**, like the FENIX app (was "Fenix TFT WiFi Thermostat"). The name changes in the Marketplace, on the integrations page, in notifications and in repair messages. The domain stays `fenix_tft`, so entities, settings, automations and statistics are not affected.
 
 ---
 
