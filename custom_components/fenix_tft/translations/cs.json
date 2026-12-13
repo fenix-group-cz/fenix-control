@@ -1,5 +1,5 @@
 {
-  "title": "FENIX Control",
+  "title": "Fenix Control",
   "config": {
     "error": {
       "cannot_connect": "Nepodařilo se připojit ke cloudu FENIX.",
@@ -164,8 +164,8 @@
   },
   "issues": {
     "coordinator_unavailable": {
-      "title": "Nelze se připojit k FENIX Control",
-      "description": "Integraci se {consecutive_failures}-krát za sebou nepodařilo připojit k FENIX Control cloudovému API. Jak problém vyřešit:\n1. Zkontrolujte připojení k internetu.\n2. Ověřte, že cloudová služba Fenix je dostupná.\n3. Znovu načtěte integraci z **Nastavení → Zařízení a služby → FENIX Control → ⋮ → Znovu načíst**.\n4. Pokud problém přetrvává, překonfigurujte přihlašovací údaje."
+      "title": "Nelze se připojit k Fenix Control",
+      "description": "Integraci se {consecutive_failures}-krát za sebou nepodařilo připojit k Fenix Control cloudovému API. Jak problém vyřešit:\n1. Zkontrolujte připojení k internetu.\n2. Ověřte, že cloudová služba Fenix je dostupná.\n3. Znovu načtěte integraci z **Nastavení → Zařízení a služby → Fenix Control → ⋮ → Znovu načíst**.\n4. Pokud problém přetrvává, překonfigurujte přihlašovací údaje."
     }
   },
   "exceptions": {

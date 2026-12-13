@@ -359,7 +359,7 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
                     "consecutive_failures": str(CONSECUTIVE_FAILURES_BEFORE_ISSUE),
                 },
             )
-        msg = f"Error fetching FENIX Control data: {err}"
+        msg = f"Error fetching Fenix Control data: {err}"
         raise UpdateFailed(msg) from err
 
     def _handle_update_success(self) -> None:

@@ -4,9 +4,9 @@
 ![Validate](https://img.shields.io/github/actions/workflow/status/fenix-group-cz/fenix-control/validate.yml?label=validate)
 ![CodeQL](https://img.shields.io/github/actions/workflow/status/fenix-group-cz/fenix-control/codeql.yml?label=codeql)
 
-# FENIX Control for Home Assistant
+# Fenix Control for Home Assistant
 
-Home Assistant integration for FENIX Wi-Fi thermostats: the [TFT Wi-Fi](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi), the TFT Wi-Fi RF and the WiFi Box. It connects to the same FENIX cloud account as the FENIX Control app and is installed from the Home Assistant Marketplace.
+Home Assistant integration for FENIX Wi-Fi thermostats: the [TFT Wi-Fi](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi), the TFT Wi-Fi RF and the WiFi Box. It connects to the same FENIX cloud account as the Fenix Control app and is installed from the Home Assistant Marketplace.
 
 The integration is developed together with FENIX, the maker of the thermostats, and this repository is hosted in the FENIX organization on GitHub.
 
@@ -58,7 +58,7 @@ Since 2026.11, HACS is built into Home Assistant as the **Marketplace**, and HAC
 Or find it by hand:
 
 1. Go to **Settings → Marketplace**. The first time, accept the warning about community content.
-2. Search for **FENIX Control**.
+2. Search for **Fenix Control**.
 3. Open it in the list and install it.
 4. Set up the integration in the dialog that opens, with your **email** and **password**. If you close it, or the Marketplace asks you to restart first, add it later via **Settings → Devices & Services → Add Integration**.
 
@@ -75,7 +75,7 @@ The integration is in the HACS catalog. The button opens it in HACS:
 Or find it by hand:
 
 1. Open [HACS](https://www.hacs.xyz) in your Home Assistant instance.
-2. Search for **FENIX Control** and install it.
+2. Search for **Fenix Control** and install it.
 3. Restart Home Assistant.
 4. Add the integration via **Settings → Devices & Services → Add Integration** and provide your **email** and **password**.
 
@@ -94,7 +94,7 @@ Or find it by hand:
 
 ### Configuration
 
-- During setup, you will be prompted for your **email** and **password** used in the FENIX Control app.
+- During setup, you will be prompted for your **email** and **password** used in the Fenix Control app.
 - The integration will take care of acquiring and refreshing tokens automatically in the background.
 
 ## Services
@@ -282,8 +282,8 @@ These come from what the FENIX cloud reports, so the integration can't show or c
 ## Product information
 
 - [FENIX TFT Wi-Fi thermostat product page](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi)
-- [FENIX Control app on Apple App Store](https://apps.apple.com/ch/app/fenix-control/id1474206689?l=en-GB)
-- [FENIX Control app on Google Play](https://play.google.com/store/apps/details?id=com.Fenix.TftWifi.Mobile)
+- [Fenix Control app on Apple App Store](https://apps.apple.com/ch/app/fenix-control/id1474206689?l=en-GB)
+- [Fenix Control app on Google Play](https://play.google.com/store/apps/details?id=com.Fenix.TftWifi.Mobile)
 
 ## Contributing
 
