@@ -28,7 +28,7 @@ else
 endif
 
 help:
-	@echo "Fenix TFT - development commands"
+	@echo "Fenix Control - development commands"
 	@echo ""
 	@echo "Setup:"
 	@echo "  install          Create .venv and install Python dependencies"

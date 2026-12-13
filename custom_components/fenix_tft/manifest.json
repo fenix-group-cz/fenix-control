@@ -1,6 +1,6 @@
 {
     "domain": "fenix_tft",
-    "name": "Fenix TFT WiFi Thermostat",
+    "name": "Fenix Control",
     "codeowners": [
         "@baracudaz"
     ],
