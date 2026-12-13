@@ -30,7 +30,7 @@ The thermostat card in Home Assistant:
 
 ## Features
 
-- **Climate Control**: Temperature control (in the range each thermostat accepts, usually 5–35 °C; 0.5 °C steps), heating modes (Off, Manual, Program) and the Defrost and Boost presets, heating state
+- **Climate Control**: Temperature control (in the range each thermostat accepts, usually 5–35 °C; 0.5 °C steps), heating modes (Off, Manual, Program), turning on and off, the Defrost and Boost presets, heating state
 - **Energy Monitoring**: Hourly energy per room for the Home Assistant Energy Dashboard, and a daily consumption sensor
 - **Holiday Mode**: Set and cancel holiday schedules with automatic control locking during holidays
 - **Multi-Sensor Support**: Room/floor temperatures, target temperature, HVAC status, connectivity, energy, holiday state & end timestamp
