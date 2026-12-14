@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- README: added a link to the TFT Wi-Fi RF thermostat page on the FENIX website. The WiFi Box links to the ECOSUN GS Wi-Fi and CR Wi-Fi heating panels it controls.
+- README: the TFT Wi-Fi link points to its current page on the FENIX website, and the TFT Wi-Fi RF has its own link. The WiFi Box links to the ECOSUN GS Wi-Fi and CR Wi-Fi heating panels it controls.
 
 ---
 
