@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - README: the TFT Wi-Fi link points to its current page on the FENIX website, and the TFT Wi-Fi RF has its own link. The WiFi Box links to the ECOSUN GS Wi-Fi and CR Wi-Fi heating panels it controls.
-- README: the floor temperature is reported by thermostats with a floor probe on recent firmware (confirmed on v02.01.31), so the *Floor temperature* sensor is back for them after a reload. No change in the integration was needed.
+- README: the floor temperature is reported by thermostats with a floor probe on recent firmware (confirmed on v02.01.31), so the *Floor temperature* sensor is back for them after a reload (it is disabled by default and has to be enabled). No change in the integration was needed.
 
 ---
 
