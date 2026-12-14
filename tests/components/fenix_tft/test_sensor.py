@@ -592,6 +592,16 @@ async def test_room_energy_never_decreases(hass, mock_config_entry, mock_client)
     assert _room_energy(hass) == pytest.approx(0.4)
 
 
+async def test_room_energy_keeps_oldest_hour(hass, mock_config_entry, mock_client):
+    """The oldest hour of the 48 h window is not counted again at the next poll."""
+    _buckets(mock_client, (49, 200.0), (2, 400.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    for _ in range(3):
+        await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == 0.0
+
+
 async def test_room_energy_skips_current_hour(hass, mock_config_entry, mock_client):
     """The bucket of the hour that is still running is counted once complete."""
     _buckets(mock_client)
@@ -671,7 +681,7 @@ async def test_room_energy_one_sensor_per_room(hass, mock_config_entry, mock_cli
 def test_room_energy_forgets_old_hours():
     """Hours that left the polled window are no longer remembered."""
     now = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)
-    old = now - timedelta(days=3)
+    old = now - timedelta(days=5)
     data = sensor.RoomEnergyData(total=100.0, counted={old: 100.0})
 
     data.count({now - timedelta(hours=2): 50.0})

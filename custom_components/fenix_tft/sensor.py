@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from homeassistant.components.sensor import (
@@ -32,6 +31,8 @@ from .helpers import parse_holiday_end
 from .statistics import complete_hourly_energy
 
 if TYPE_CHECKING:
+    from datetime import datetime
+
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
     from pyfenixcontrol import Device
@@ -367,15 +368,16 @@ class RoomEnergyData(ExtraStoredData):
         Add the energy of new hours and what known hours grew by.
 
         A bucket that comes back lower is ignored, so the total never
-        decreases. Hours older than the polled window are forgotten: their
-        buckets are no longer fetched.
+        decreases. Hours are forgotten once they lie a full window behind the
+        polled one: the oldest hour of a poll must still be known at the next
+        poll, or it would be counted again.
         """
         for start, value in hourly.items():
             previous = self.counted.get(start, 0.0)
             if value > previous:
                 self.total += value - previous
                 self.counted[start] = value
-        oldest = dt_util.utcnow() - ENERGY_WINDOW - timedelta(hours=1)
+        oldest = dt_util.utcnow() - 2 * ENERGY_WINDOW
         self.counted = {
             start: value for start, value in self.counted.items() if start >= oldest
         }
