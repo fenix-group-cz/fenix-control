@@ -28,6 +28,24 @@ TO_REDACT: set[str] = {
 }
 
 
+REDACTED = "**REDACTED**"
+
+
+class _Placeholders:
+    """Replace identifiers with numbered placeholders, stable within one download."""
+
+    def __init__(self, prefix: str) -> None:
+        """Initialize the mapping for one kind of identifier."""
+        self._prefix = prefix
+        self._seen: dict[str, str] = {}
+
+    def get(self, value: str | None) -> str | None:
+        """Return the placeholder for a value, the same one for the same value."""
+        if value is None:
+            return None
+        return self._seen.setdefault(value, f"{self._prefix}_{len(self._seen) + 1}")
+
+
 async def async_get_config_entry_diagnostics(
     _hass: HomeAssistant,
     entry: FenixTFTConfigEntry,
@@ -36,13 +54,18 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data["coordinator"]
 
     data = coordinator.data
+    # IDs and names identify a home and can be personal: the download only
+    # tells devices, installations and rooms apart
+    devices = _Placeholders("device")
+    installations = _Placeholders("installation")
+    rooms = _Placeholders("room")
     devices_info = [
         {
-            "id": dev.id,
-            "name": dev.name,
-            "installation": dev.installation_name,
-            "installation_id": dev.installation_id,
-            "room_id": dev.room_id,
+            "id": devices.get(dev.id),
+            "name": REDACTED,
+            "installation": REDACTED,
+            "installation_id": installations.get(dev.installation_id),
+            "room_id": rooms.get(dev.room_id),
             "preset_mode": dev.preset_mode,
             "hvac_action": dev.hvac_state,
             "target_temp": dev.target_temperature,
@@ -55,7 +78,7 @@ async def async_get_config_entry_diagnostics(
             "software": dev.software_version,
             "type": dev.model,
         }
-        for dev in (data.devices.values() if data else ())
+        for dev in sorted(data.devices.values() if data else (), key=lambda dev: dev.id)
     ]
 
     last_update_time = getattr(coordinator, "last_update_success_time", None)
