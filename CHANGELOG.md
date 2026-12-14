@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.11.2] - 2026-12-14
+
 ### Fixed
 
 - The diagnostics download no longer contains device, installation and room IDs or installation and room names. IDs are replaced with numbered placeholders (`device_1`, `room_1`, …) and names are removed. Files downloaded with an earlier version still contain them: remove them by hand before sharing ([#278](https://github.com/fenix-group-cz/fenix-control/issues/278)).
