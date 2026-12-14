@@ -6,7 +6,7 @@
 
 # Fenix Control for Home Assistant
 
-Home Assistant integration for FENIX Wi-Fi thermostats: the [TFT Wi-Fi](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi), the TFT Wi-Fi RF and the WiFi Box. It connects to the same FENIX cloud account as the Fenix Control app and is installed from the Home Assistant Marketplace.
+Home Assistant integration for FENIX Wi-Fi thermostats: the TFT Wi-Fi, the [TFT Wi-Fi RF](https://www.fenixgroup.cz/en/product/thermostats-and-controls/for-households-wi-fi/tft-wi-fi-rf-thermostat/) and the WiFi Box. It connects to the same FENIX cloud account as the Fenix Control app and is installed from the Home Assistant Marketplace.
 
 The integration is developed together with FENIX, the maker of the thermostats, and this repository is hosted in the FENIX organization on GitHub.
 
@@ -281,7 +281,7 @@ These come from what the FENIX cloud reports, so the integration can't show or c
 
 ## Product information
 
-- [FENIX TFT Wi-Fi thermostat product page](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi)
+- [FENIX TFT Wi-Fi RF thermostat product page](https://www.fenixgroup.cz/en/product/thermostats-and-controls/for-households-wi-fi/tft-wi-fi-rf-thermostat/)
 - [Fenix Control app on Apple App Store](https://apps.apple.com/ch/app/fenix-control/id1474206689?l=en-GB)
 - [Fenix Control app on Google Play](https://play.google.com/store/apps/details?id=com.Fenix.TftWifi.Mobile)
 

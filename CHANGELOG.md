@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- README: the product links point to the TFT Wi-Fi RF thermostat page on the FENIX website; the old address only redirected there.
+
 ---
 
 ## [1.11.1] - 2026-12-13
