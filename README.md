@@ -218,7 +218,7 @@ Each thermostat provides a set of sensors you can use in dashboards, automations
 | Sensor | Description |
 | -------- | ------------- |
 | `*_ambient_temperature` | Current room temperature (°C). |
-| `*_floor_temperature` | Floor probe temperature (°C). Only if the thermostat reports one; TFT Wi-Fi thermostats currently don't ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)). |
+| `*_floor_temperature` | Floor probe temperature (°C). Only if the thermostat reports one: it needs a floor probe and recent thermostat firmware (confirmed on v02.01.31). After a firmware update, reload the integration; the sensor is disabled by default, so enable it on the thermostat's device page ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)). |
 | `*_target_temperature` | Target temperature (°C). |
 | `*_hvac_state` | Heating state: `heating`, `idle`, `off`. |
 | `*_connectivity_status` | `connected` / `disconnected`. |
@@ -274,7 +274,7 @@ The integration shows the energy as the cloud reports it and doesn't correct it.
 
 These come from what the FENIX cloud reports, so the integration can't show or change them:
 
-- **Floor temperature:** not reported for TFT Wi-Fi thermostats, even with a floor probe connected ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)).
+- **Floor temperature:** reported only with a floor probe connected and recent thermostat firmware (confirmed on v02.01.31). Older firmware doesn't send it, and the WiFi Box has no floor probe. After a firmware update, reload the integration and enable the sensor, which is disabled by default ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)).
 - **Open-window detection and the floor temperature limit** (warning triangle on the display) are not reported. When the thermostat stops heating because of an open window or the floor limit, it looks the same as a thermostat that has reached its target.
 - **Professional Mode** (touchscreen lock) is not reported. Commands from Home Assistant still work while it's on.
 - **Other settings made on the thermostat** (Boost duration, heater power) can't be changed from Home Assistant. The Defrost and Boost temperatures can: change the target while the thermostat is in Defrost or Boost.
