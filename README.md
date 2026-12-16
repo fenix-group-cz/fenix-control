@@ -254,6 +254,17 @@ hour it covers, the WiFi Box with the start. Three sources are available:
   whose buckets are published after midnight. If a room has several thermostats,
   each one reports the room's energy.
 
+Which one to use:
+
+| Source | Correct hour | Complete total | Device and area | One per room |
+|---|---|---|---|---|
+| Hourly statistic `fenix_tft:energy_<room id>` | Yes | Yes | No | Yes |
+| `*_room_energy` | No, about 2 h late | Yes | Yes | Yes |
+| `*_daily_energy_consumption` | No, about 2 h late | No, misses the last evening hours | Yes | No, one per thermostat |
+
+With a dynamic tariff, the Energy Dashboard prices the energy of `*_room_energy`
+at the time its bucket arrives, not when it was used.
+
 Add only one source per room to the Energy Dashboard. Don't combine the hourly
 statistic with a "(History)" statistic from `import_historical_statistics` for the
 same room and period; the overlapping hours would be counted twice. To switch from
