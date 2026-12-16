@@ -6,7 +6,7 @@
 
 # Fenix Control for Home Assistant
 
-Home Assistant integration for FENIX Wi-Fi thermostats: the [TFT Wi-Fi](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi), the TFT Wi-Fi RF and the WiFi Box. It connects to the same FENIX cloud account as the Fenix Control app and is installed from the Home Assistant Marketplace.
+Home Assistant integration for FENIX Wi-Fi thermostats: the [TFT Wi-Fi](https://www.fenixgroup.cz/en/product/thermostats-and-controls/for-households-wi-fi/wi-fi-enabled-thermostats/), the [TFT Wi-Fi RF](https://www.fenixgroup.cz/en/product/thermostats-and-controls/for-households-wi-fi/tft-wi-fi-rf-thermostat/) and the WiFi Box, the control unit of the ECOSUN [GS Wi-Fi](https://www.fenixgroup.cz/en/product/radiant-heating-panels/for-households-glass/ecosun-gs/) and [CR Wi-Fi](https://www.fenixgroup.cz/en/product/radiant-heating-panels/for-households-ceramic/ecosun-cr/) heating panels. It connects to the same FENIX cloud account as the Fenix Control app and is installed from the Home Assistant Marketplace.
 
 The integration is developed together with FENIX, the maker of the thermostats, and this repository is hosted in the FENIX organization on GitHub.
 
@@ -218,7 +218,7 @@ Each thermostat provides a set of sensors you can use in dashboards, automations
 | Sensor | Description |
 | -------- | ------------- |
 | `*_ambient_temperature` | Current room temperature (°C). |
-| `*_floor_temperature` | Floor probe temperature (°C). Only if the thermostat reports one; TFT Wi-Fi thermostats currently don't ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)). |
+| `*_floor_temperature` | Floor probe temperature (°C). Only if the thermostat reports one: so far the TFT Wi-Fi RF with a floor probe on firmware v02.01.31; the TFT Wi-Fi doesn't report it yet, even with a probe. After a firmware update, reload the integration; the sensor is disabled by default, so enable it on the thermostat's device page ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)). |
 | `*_target_temperature` | Target temperature (°C). |
 | `*_hvac_state` | Heating state: `heating`, `idle`, `off`. |
 | `*_connectivity_status` | `connected` / `disconnected`. |
@@ -285,14 +285,16 @@ The integration shows the energy as the cloud reports it and doesn't correct it.
 
 These come from what the FENIX cloud reports, so the integration can't show or change them:
 
-- **Floor temperature:** not reported for TFT Wi-Fi thermostats, even with a floor probe connected ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)).
+- **Floor temperature:** reported so far only by the TFT Wi-Fi RF with a floor probe on firmware v02.01.31. The TFT Wi-Fi doesn't report it yet, even with a probe connected (checked on firmware v01.10.00), and the WiFi Box has no floor probe. After a firmware update, reload the integration and enable the sensor, which is disabled by default ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)).
 - **Open-window detection and the floor temperature limit** (warning triangle on the display) are not reported. When the thermostat stops heating because of an open window or the floor limit, it looks the same as a thermostat that has reached its target.
 - **Professional Mode** (touchscreen lock) is not reported. Commands from Home Assistant still work while it's on.
 - **Other settings made on the thermostat** (Boost duration, heater power) can't be changed from Home Assistant. The Defrost and Boost temperatures can: change the target while the thermostat is in Defrost or Boost.
 
 ## Product information
 
-- [FENIX TFT Wi-Fi thermostat product page](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi)
+- [FENIX TFT Wi-Fi thermostat product page](https://www.fenixgroup.cz/en/product/thermostats-and-controls/for-households-wi-fi/wi-fi-enabled-thermostats/)
+- [FENIX TFT Wi-Fi RF thermostat product page](https://www.fenixgroup.cz/en/product/thermostats-and-controls/for-households-wi-fi/tft-wi-fi-rf-thermostat/)
+- ECOSUN heating panels with the WiFi Box: [GS Wi-Fi](https://www.fenixgroup.cz/en/product/radiant-heating-panels/for-households-glass/ecosun-gs/) and [CR Wi-Fi](https://www.fenixgroup.cz/en/product/radiant-heating-panels/for-households-ceramic/ecosun-cr/)
 - [Fenix Control app on Apple App Store](https://apps.apple.com/ch/app/fenix-control/id1474206689?l=en-GB)
 - [Fenix Control app on Google Play](https://play.google.com/store/apps/details?id=com.Fenix.TftWifi.Mobile)
 

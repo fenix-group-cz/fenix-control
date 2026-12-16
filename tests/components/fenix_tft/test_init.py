@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import dataclasses
+import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.const import CONF_PASSWORD, UnitOfEnergy
+from homeassistant.const import CONF_PASSWORD, CONF_USERNAME, UnitOfEnergy
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
@@ -22,12 +24,12 @@ from custom_components.fenix_tft import (
     async_migrate_entry,
     async_remove_config_entry_device,
 )
-from custom_components.fenix_tft.const import DOMAIN
+from custom_components.fenix_tft.const import DOMAIN, PRESET_MODE_MANUAL
 from custom_components.fenix_tft.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 
-from .conftest import MOCK_DEVICE_ID, MOCK_INSTALLATION_ID, energy_bucket
+from .conftest import MOCK_DEVICE, MOCK_DEVICE_ID, MOCK_INSTALLATION_ID, energy_bucket
 
 
 def _metric(start: str, value: float) -> EnergyMetric:
@@ -420,12 +422,63 @@ async def test_diagnostics(hass, setup_integration):
     """Diagnostics list the devices and redact the credentials."""
     diag = await async_get_config_entry_diagnostics(hass, setup_integration)
 
-    assert diag["entry"][CONF_PASSWORD] == "**REDACTED**"
+    assert diag["entry"] == {
+        CONF_USERNAME: "**REDACTED**",
+        CONF_PASSWORD: "**REDACTED**",
+    }
     assert diag["coordinator"]["device_count"] == 1
-    device = diag["devices"][0]
-    assert device["id"] == MOCK_DEVICE_ID
-    assert device["current_temp"] == pytest.approx(19.2)
-    assert device["daily_energy"] == pytest.approx(200.5)
+    assert diag["devices"] == [
+        {
+            "id": "device_1",
+            "name": "**REDACTED**",
+            "installation": "**REDACTED**",
+            "installation_id": "installation_1",
+            "room_id": "room_1",
+            "preset_mode": PRESET_MODE_MANUAL,
+            "hvac_action": 1,
+            "target_temp": pytest.approx(22.5),
+            "current_temp": pytest.approx(19.2),
+            "floor_temp": pytest.approx(20.0),
+            "daily_energy": pytest.approx(200.5),
+            "active_holiday_mode": 0,
+            "holiday_mode": 0,
+            "holiday_end": "01/01/1970 00:00:00",
+            "software": "v01.06.01",
+            "type": "P07542",
+        }
+    ]
+
+
+async def test_diagnostics_hide_ids_and_names(hass, mock_config_entry, mock_client):
+    """No identifier or name of the home appears anywhere in the download."""
+    second = dataclasses.replace(
+        MOCK_DEVICE, id="FF99EE88DD77", name="Anna's room", room_id="second-room-id"
+    )
+    mock_client.get_devices.return_value = [second, MOCK_DEVICE]
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    diag = await async_get_config_entry_diagnostics(hass, mock_config_entry)
+
+    dump = json.dumps(diag, default=str)
+    for secret in (
+        MOCK_DEVICE.id,
+        MOCK_DEVICE.name,
+        MOCK_DEVICE.installation_id,
+        MOCK_DEVICE.installation_name,
+        MOCK_DEVICE.room_id,
+        second.id,
+        second.name,
+        second.room_id,
+        mock_config_entry.data[CONF_USERNAME],
+        mock_config_entry.data[CONF_PASSWORD],
+    ):
+        assert secret not in dump
+    # Devices stay distinguishable, and share the installation placeholder
+    assert [dev["id"] for dev in diag["devices"]] == ["device_1", "device_2"]
+    assert {dev["installation_id"] for dev in diag["devices"]} == {"installation_1"}
+    assert [dev["room_id"] for dev in diag["devices"]] == ["room_1", "room_2"]
 
 
 def _reauth_flows(hass) -> list:
