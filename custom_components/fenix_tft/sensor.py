@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
+from datetime import timedelta
 from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from homeassistant.components.sensor import (
@@ -346,6 +347,8 @@ class RoomEnergyData(ExtraStoredData):
     # bucket's stamp: unlike the hour it covers, the stamp doesn't change when
     # the room's bucket offset does
     counted: dict[datetime, float] = field(default_factory=dict)
+    # When the sensor was added, until its first buckets were fetched
+    added: datetime | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """Return the data as a JSON-serializable dict."""
@@ -355,6 +358,7 @@ class RoomEnergyData(ExtraStoredData):
             "counted": {
                 stamp.isoformat(): value for stamp, value in self.counted.items()
             },
+            "added": self.added.isoformat() if self.added is not None else None,
         }
 
     @classmethod
@@ -374,19 +378,33 @@ class RoomEnergyData(ExtraStoredData):
                 # bucket is counted twice.
                 for stamp in (parsed, parsed + ENERGY_BUCKET_OFFSET):
                     counted[stamp] = max(counted.get(stamp, 0.0), float(value))
-            return cls(total=float(restored["total"]), counted=counted)
+            added = None
+            if (stored_added := restored.get("added")) is not None and (
+                added := dt_util.parse_datetime(stored_added)
+            ) is None:
+                return None
+            return cls(total=float(restored["total"]), counted=counted, added=added)
         except KeyError, TypeError, ValueError, AttributeError:
             return None
 
-    def count(self, buckets: dict[datetime, float]) -> None:
+    def count(self, buckets: dict[datetime, float], bucket_offset: timedelta) -> None:
         """
         Add the energy of new buckets and what known buckets grew by.
 
-        A bucket that comes back lower is ignored, so the total never
-        decreases. Buckets are forgotten once they lie a full window behind the
-        polled one: the oldest bucket of a poll must still be known at the next
-        poll, or it would be counted again.
+        The first buckets of hours that were complete when the sensor was added
+        are only remembered: they were used before the sensor existed. A bucket
+        that comes back lower is ignored, so the total never decreases. Buckets
+        are forgotten once they lie a full window behind the polled one: the
+        oldest bucket of a poll must still be known at the next poll, or it
+        would be counted again.
         """
+        if self.added is not None:
+            self.counted.update(
+                (stamp, value)
+                for stamp, value in buckets.items()
+                if stamp - bucket_offset + timedelta(hours=1) <= self.added
+            )
+            self.added = None
         for stamp, value in buckets.items():
             previous = self.counted.get(stamp, 0.0)
             if value > previous:
@@ -402,9 +420,9 @@ class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
     """
     Energy used by a room's heating, as a total for the Energy Dashboard.
 
-    Adds each hourly bucket once, when the cloud publishes it. The first
-    buckets seen are only remembered, not counted, so the total starts at 0
-    instead of jumping by the energy of the last 48 hours.
+    Adds each hourly bucket once, when the cloud publishes it. The buckets of
+    hours complete when it was added are only remembered, not counted, so the
+    total starts at 0 instead of jumping by the energy of the last 48 hours.
     """
 
     _attr_translation_key = "energy"
@@ -420,13 +438,18 @@ class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
         super().__init__(coordinator, device_id)
         self._room_id = room_id
         self._attr_unique_id = f"{room_id}_energy"
-        self._data: RoomEnergyData | None = None
+        self._data = RoomEnergyData()
 
     async def async_added_to_hass(self) -> None:
         """Restore what was counted, then count the buckets fetched since."""
         await super().async_added_to_hass()
+        data = None
         if (restored := await self.async_get_last_extra_data()) is not None:
-            self._data = RoomEnergyData.from_dict(restored.as_dict())
+            data = RoomEnergyData.from_dict(restored.as_dict())
+        # A new sensor starts at 0, even if its first fetch fails
+        self._data = (
+            data if data is not None else RoomEnergyData(added=dt_util.utcnow())
+        )
         self._count_buckets()
 
     @callback
@@ -440,22 +463,20 @@ class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
         room = self.coordinator.data.room_energy.get(self._room_id)
         if room is None or room.buckets is None:
             return  # keep the total until the energy can be fetched again
-        buckets = complete_energy_buckets(room.buckets, room.bucket_offset)
-        if self._data is None:
-            # New sensor: what the cloud reports now was used before it existed
-            self._data = RoomEnergyData(counted=buckets)
-            return
-        self._data.count(buckets)
+        self._data.count(
+            complete_energy_buckets(room.buckets, room.bucket_offset),
+            room.bucket_offset,
+        )
 
     @property
-    def extra_restore_state_data(self) -> RoomEnergyData | None:
+    def extra_restore_state_data(self) -> RoomEnergyData:
         """Return what was counted, to continue from after a restart."""
         return self._data
 
     @property
-    def native_value(self) -> float | None:
+    def native_value(self) -> float:
         """Return the energy counted since the sensor was added (Wh)."""
-        return self._data.total if self._data is not None else None
+        return self._data.total
 
 
 def _holiday_mode_name(dev: Device) -> str:

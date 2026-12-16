@@ -644,6 +644,22 @@ async def test_room_energy_keeps_total_when_fetch_fails(
     assert _room_energy(hass) == pytest.approx(0.5)
 
 
+async def test_room_energy_first_fetch_fails(
+    hass, mock_config_entry, mock_client, freezer
+):
+    """If the first fetch fails, the hours after the sensor was added still count."""
+    freezer.move_to("2026-12-01 10:20:00+00:00")
+    mock_client.get_room_energy.side_effect = FenixControlResponseError("boom", 500)
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == 0.0
+
+    freezer.move_to("2026-12-01 13:20:00+00:00")
+    # 09:00-10:00 was complete when the sensor was added, 10:00-12:00 not
+    _buckets(mock_client, (4, 300.0), (3, 200.0), (2, 100.0))
+    await _refresh(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+    assert _room_energy(hass) == pytest.approx(0.3)
+
+
 async def test_room_energy_restored(hass, mock_config_entry, mock_client):
     """After a restart the total continues and missed buckets are counted."""
     counted = _hours_ago(3) - timedelta(hours=1)
@@ -774,8 +790,20 @@ def test_room_energy_forgets_old_hours():
     old = now - timedelta(days=5)
     data = sensor.RoomEnergyData(total=100.0, counted={old: 100.0})
 
-    data.count({now - timedelta(hours=2): 50.0})
+    data.count({now - timedelta(hours=2): 50.0}, ENERGY_BUCKET_OFFSET)
 
     assert data.total == pytest.approx(150.0)
     assert list(data.counted) == [now - timedelta(hours=2)]
     assert sensor.RoomEnergyData.from_dict(data.as_dict()) == data
+
+
+def test_room_energy_keeps_added_until_first_buckets():
+    """A restart before the first fetch succeeds keeps when the sensor was added."""
+    added = dt_util.utcnow() - timedelta(hours=5)
+    data = sensor.RoomEnergyData(added=added)
+    assert sensor.RoomEnergyData.from_dict(data.as_dict()) == data
+
+    # The hour that ended before it was added is remembered, the next counted
+    data.count({added: 300.0, added + timedelta(hours=1): 200.0}, ENERGY_BUCKET_OFFSET)
+    assert data.total == pytest.approx(200.0)
+    assert data.added is None
