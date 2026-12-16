@@ -32,6 +32,7 @@ from .conftest import (
     MOCK_DEVICE_HOLIDAY,
     MOCK_DEVICE_ID,
     MOCK_DEVICE_ID_2,
+    MOCK_INSTALLATION_ID,
     MOCK_ROOM_ID,
     energy_bucket,
 )
@@ -554,15 +555,20 @@ async def test_room_energy_sensor(hass, mock_config_entry, mock_client):
     """A room gets an energy total in kWh for the Energy Dashboard."""
     await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
 
-    entity_id = er.async_get(hass).async_get_entity_id(
-        "sensor", DOMAIN, f"{MOCK_ROOM_ID}_energy"
+    # Unique per installation, not only per room
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(
+        "sensor", DOMAIN, f"{MOCK_INSTALLATION_ID}_{MOCK_ROOM_ID}_energy"
     )
     assert entity_id == ROOM_ENERGY_ENTITY
+    assert (
+        registry.async_get_entity_id("sensor", DOMAIN, f"{MOCK_ROOM_ID}_energy") is None
+    )
     state = hass.states.get(entity_id)
     assert state.attributes["unit_of_measurement"] == "kWh"
     assert state.attributes["device_class"] == "energy"
     assert state.attributes["state_class"] == "total_increasing"
-    entry = er.async_get(hass).async_get(entity_id)
+    entry = registry.async_get(entity_id)
     assert entry.device_id is not None
 
 

@@ -71,7 +71,12 @@ async def async_setup_entry(
                 room_devices.get(dev.room_id, device_id), device_id
             )
     entities.extend(
-        FenixRoomEnergySensor(coordinator, device_id, room_id)
+        FenixRoomEnergySensor(
+            coordinator,
+            device_id,
+            coordinator.data.devices[device_id].installation_id,
+            room_id,
+        )
         for room_id, device_id in room_devices.items()
     )
 
@@ -426,12 +431,17 @@ class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
 
     def __init__(
-        self, coordinator: FenixTFTCoordinator, device_id: str, room_id: str
+        self,
+        coordinator: FenixTFTCoordinator,
+        device_id: str,
+        installation_id: str,
+        room_id: str,
     ) -> None:
         """Initialize the energy sensor of a room."""
         super().__init__(coordinator, device_id)
         self._room_id = room_id
-        self._attr_unique_id = f"{room_id}_energy"
+        # Room IDs are not known to be unique across installations
+        self._attr_unique_id = f"{installation_id}_{room_id}_energy"
         self._data = RoomEnergyData()
 
     async def async_added_to_hass(self) -> None:
