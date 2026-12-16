@@ -26,7 +26,6 @@ from custom_components.fenix_tft.const import (
     PRESET_MODE_OFF,
     WIFI_BOX_DEVICE_TYPE,
 )
-from custom_components.fenix_tft.statistics import complete_hourly_energy
 
 from .conftest import (
     MOCK_DEVICE,
@@ -660,18 +659,22 @@ async def test_room_energy_first_fetch_fails(
     assert _room_energy(hass) == pytest.approx(0.3)
 
 
-async def test_room_energy_restored(hass, mock_config_entry, mock_client):
-    """After a restart the total continues and missed buckets are counted."""
-    counted = _hours_ago(3) - timedelta(hours=1)
+def _restore(hass: HomeAssistant, data: dict) -> None:
+    """Store this restore data, in the current format, for the room energy."""
     mock_restore_cache_with_extra_data(
         hass,
         [
             (
                 State(ROOM_ENERGY_ENTITY, "5.0"),
-                {"total": 5000.0, "counted": {counted.isoformat(): 500.0}},
+                {"version": sensor.ROOM_ENERGY_RESTORE_VERSION, **data},
             )
         ],
     )
+
+
+async def test_room_energy_restored(hass, mock_config_entry, mock_client):
+    """After a restart the total continues and missed buckets are counted."""
+    _restore(hass, {"total": 5000.0, "counted": {_hours_ago(3).isoformat(): 500.0}})
     # One hour was published while Home Assistant was off
     _buckets(mock_client, (3, 500.0), (2, 400.0))
     await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
@@ -697,70 +700,29 @@ async def test_room_energy_bucket_offset_changes(hass, mock_config_entry, mock_c
     assert _room_energy(hass) == pytest.approx(0.4)
 
 
-# (bucket offset when the first version stored its data, model of the room now)
-OFFSET_HISTORY = [
-    (ENERGY_BUCKET_OFFSET, MOCK_DEVICE.model),
-    (timedelta(0), WIFI_BOX_DEVICE_TYPE),
-    # The room changed between WiFi Box only and mixed during the update
-    (timedelta(0), MOCK_DEVICE.model),
-    (ENERGY_BUCKET_OFFSET, WIFI_BOX_DEVICE_TYPE),
-]
+async def test_room_energy_unreadable_restore(hass, mock_config_entry, mock_client):
+    """Stored data that can't be read starts the total again at 0."""
+    _restore(hass, {"total": "lots", "counted": {}})
+    _buckets(mock_client, (2, 400.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
+
+    assert _room_energy(hass) == 0.0
 
 
-def _first_version_restore(hass, total: float, buckets, bucket_offset) -> None:
-    """Store restore data as the first version did: keyed by the hour's start."""
-    counted = complete_hourly_energy(buckets, bucket_offset)
+async def test_room_energy_restore_without_version(
+    hass, mock_config_entry, mock_client
+):
+    """Stored data without the current version starts the total again at 0."""
     mock_restore_cache_with_extra_data(
         hass,
         [
             (
-                State(ROOM_ENERGY_ENTITY, str(total / 1000)),
-                {
-                    "total": total,
-                    "counted": {
-                        start.isoformat(): value for start, value in counted.items()
-                    },
-                },
+                State(ROOM_ENERGY_ENTITY, "5.0"),
+                {"total": 5000.0, "counted": {_hours_ago(3).isoformat(): 500.0}},
             )
         ],
     )
-
-
-@pytest.mark.parametrize(("stored_offset", "model"), OFFSET_HISTORY)
-async def test_room_energy_restores_first_version(
-    hass, mock_config_entry, mock_client, stored_offset, model
-):
-    """Data stored by the first version is not counted again after an update."""
-    buckets = [_energy_bucket(hours, 100.0 + hours) for hours in range(2, 50)]
-    _first_version_restore(hass, 5000.0, buckets, stored_offset)
-    _return_buckets(mock_client, buckets)
-    device = dataclasses.replace(MOCK_DEVICE, model=model)
-    await _setup(hass, mock_config_entry, mock_client, device)
-    assert _room_energy(hass) == pytest.approx(5.0)
-
-    for _ in range(2):
-        await _refresh(hass, mock_config_entry, mock_client, device)
-    assert _room_energy(hass) == pytest.approx(5.0)
-
-
-async def test_room_energy_first_version_then_new_bucket(
-    hass, mock_config_entry, mock_client
-):
-    """After an update, a bucket published since is counted in full."""
-    buckets = [_energy_bucket(hours, 100.0 + hours) for hours in range(3, 50)]
-    _first_version_restore(hass, 5000.0, buckets, ENERGY_BUCKET_OFFSET)
-    _return_buckets(mock_client, [_energy_bucket(2, 400.0), *buckets])
-    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
-
-    assert _room_energy(hass) == pytest.approx(5.4)
-
-
-async def test_room_energy_unreadable_restore(hass, mock_config_entry, mock_client):
-    """Stored data that can't be read starts the total again at 0."""
-    mock_restore_cache_with_extra_data(
-        hass, [(State(ROOM_ENERGY_ENTITY, "5.0"), {"total": "lots"})]
-    )
-    _buckets(mock_client, (2, 400.0))
+    _buckets(mock_client, (3, 500.0), (2, 400.0))
     await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE)
 
     assert _room_energy(hass) == 0.0

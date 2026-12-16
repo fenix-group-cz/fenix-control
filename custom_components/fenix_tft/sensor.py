@@ -20,7 +20,6 @@ from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from .const import (
-    ENERGY_BUCKET_OFFSET,
     ENERGY_WINDOW,
     HOLIDAY_MODE_DISPLAY_NAMES,
     HOLIDAY_MODE_NONE,
@@ -44,7 +43,8 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
-# Format of the room energy sensor's restore data; the first version had none
+# Format of the room energy sensor's restore data; data of another format
+# starts the total again at 0
 ROOM_ENERGY_RESTORE_VERSION = 2
 
 # Sensors dropped in 1.9.0; template helpers can compute them
@@ -364,20 +364,14 @@ class RoomEnergyData(ExtraStoredData):
     @classmethod
     def from_dict(cls, restored: dict[str, Any]) -> Self | None:
         """Return the data stored by as_dict, or None if it can't be read."""
+        if restored.get("version") != ROOM_ENERGY_RESTORE_VERSION:
+            return None
         try:
             counted: dict[datetime, float] = {}
             for key, value in restored["counted"].items():
                 if (parsed := dt_util.parse_datetime(key)) is None:
                     return None
-                if restored.get("version") == ROOM_ENERGY_RESTORE_VERSION:
-                    counted[parsed] = float(value)
-                    continue
-                # The first version keyed by the hour a bucket covers. Its stamp
-                # is that hour's start (WiFi Box) or end (TFT), and the room's
-                # offset may have changed since: remember it under both, so no
-                # bucket is counted twice.
-                for stamp in (parsed, parsed + ENERGY_BUCKET_OFFSET):
-                    counted[stamp] = max(counted.get(stamp, 0.0), float(value))
+                counted[parsed] = float(value)
             added = None
             if (stored_added := restored.get("added")) is not None and (
                 added := dt_util.parse_datetime(stored_added)
