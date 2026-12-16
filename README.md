@@ -222,7 +222,7 @@ Each thermostat provides a set of sensors you can use in dashboards, automations
 | `*_target_temperature` | Target temperature (°C). |
 | `*_hvac_state` | Heating state: `heating`, `idle`, `off`. |
 | `*_connectivity_status` | `connected` / `disconnected`. |
-| `*_energy` | Energy used by the room's heating since the sensor was added (kWh), for the Energy Dashboard. One per room. |
+| `*_room_energy` | Energy used by the room's heating since the sensor was added (kWh), for the Energy Dashboard. One per room. |
 | `*_daily_energy_consumption` | Accumulated energy for today (Wh). |
 | `*_holiday_mode` | Display name of the current holiday mode or `None`. Includes rich attributes. |
 | `*_holiday_schedule_until` | Timestamp when the holiday ends (if active). |
@@ -240,7 +240,7 @@ hour it covers, the WiFi Box with the start. Three sources are available:
   statistic per room, even if the room has several thermostats. In the statistic
   ID the room ID is lower-case with underscores instead of hyphens, for example
   `fenix_tft:energy_1a2b3c4d_5e6f_7a8b_9c0d_1e2f3a4b5c6d`.
-- `*_energy`: a total that adds each bucket once, when it is published. Because
+- `*_room_energy`: a total that adds each bucket once, when it is published. Because
   it is a sensor, the Energy Dashboard shows it with the thermostat's device and
   area. Home Assistant books the energy in the hour the bucket arrives, so it shows
   about two hours late, also across midnight. It starts at 0 when it is added and
@@ -257,7 +257,7 @@ hour it covers, the WiFi Box with the start. Three sources are available:
 Add only one source per room to the Energy Dashboard. Don't combine the hourly
 statistic with a "(History)" statistic from `import_historical_statistics` for the
 same room and period; the overlapping hours would be counted twice. To switch from
-the hourly statistic to `*_energy`, keep the hourly statistic for the period before
+the hourly statistic to `*_room_energy`, keep the hourly statistic for the period before
 the switch (in the dashboard it covers all hours published until then) or remove
 it from the dashboard and accept that the period before the sensor is not shown per room.
 

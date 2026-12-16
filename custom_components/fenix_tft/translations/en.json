@@ -96,8 +96,8 @@
       "connectivity_status": {
         "name": "Connectivity"
       },
-      "energy": {
-        "name": "Energy"
+      "room_energy": {
+        "name": "Room energy"
       },
       "daily_energy_consumption": {
         "name": "Daily Energy Consumption"

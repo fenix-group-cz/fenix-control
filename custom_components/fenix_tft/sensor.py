@@ -419,7 +419,7 @@ class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
     total starts at 0 instead of jumping by the energy of the last 48 hours.
     """
 
-    _attr_translation_key = "energy"
+    _attr_translation_key = "room_energy"
     _attr_native_unit_of_measurement = UnitOfEnergy.WATT_HOUR
     _attr_suggested_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
     _attr_device_class = SensorDeviceClass.ENERGY

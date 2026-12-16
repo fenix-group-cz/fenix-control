@@ -514,7 +514,7 @@ async def test_removed_difference_sensors_are_cleaned_up(
     _entity_id(hass, "ambient_temperature")
 
 
-ROOM_ENERGY_ENTITY = "sensor.home_living_room_energy"
+ROOM_ENERGY_ENTITY = "sensor.home_living_room_room_energy"
 
 
 def _hours_ago(hours: int):
