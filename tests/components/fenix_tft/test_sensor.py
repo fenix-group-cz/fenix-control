@@ -784,6 +784,31 @@ async def test_room_energy_one_sensor_per_room(hass, mock_config_entry, mock_cli
     assert (DOMAIN, MOCK_DEVICE_ID) in device.identifiers
 
 
+async def test_room_energy_follows_the_room(hass, mock_config_entry, mock_client):
+    """The total stays available while a thermostat is left in the room."""
+    second = dataclasses.replace(MOCK_DEVICE, id=MOCK_DEVICE_ID_2, name="Second")
+    _buckets(mock_client, (3, 500.0))
+    await _setup(hass, mock_config_entry, mock_client, MOCK_DEVICE, second)
+
+    # The thermostat the sensor belongs to leaves, the room keeps the other
+    _buckets(mock_client, (3, 500.0), (2, 400.0))
+    await _refresh(hass, mock_config_entry, mock_client, second)
+    assert _room_energy(hass) == pytest.approx(0.4)
+
+    # After a reload it belongs to the thermostat left and keeps its total
+    await hass.config_entries.async_reload(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert _room_energy(hass) == pytest.approx(0.4)
+    entry = er.async_get(hass).async_get(ROOM_ENERGY_ENTITY)
+    device = dr.async_get(hass).async_get(entry.device_id)
+    assert (DOMAIN, MOCK_DEVICE_ID_2) in device.identifiers
+
+    # No thermostat left in the room
+    elsewhere = dataclasses.replace(second, room_id="another-room")
+    await _refresh(hass, mock_config_entry, mock_client, elsewhere)
+    assert hass.states.get(ROOM_ENERGY_ENTITY).state == STATE_UNAVAILABLE
+
+
 def test_room_energy_forgets_old_hours():
     """Hours that left the polled window are no longer remembered."""
     now = dt_util.utcnow().replace(minute=0, second=0, microsecond=0)

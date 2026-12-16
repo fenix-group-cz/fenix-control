@@ -245,8 +245,10 @@ hour it covers, the WiFi Box with the start. Three sources are available:
   area. Home Assistant books the energy in the hour the bucket arrives, so it shows
   about two hours late, also across midnight. It starts at 0 when it is added and
   doesn't count buckets published before. There is one per room, on the room's
-  thermostat with the lowest ID. After a restart it counts the buckets published
-  while Home Assistant was off, up to 48 hours back.
+  thermostat with the lowest ID; if that thermostat leaves the room, the sensor
+  keeps counting as long as another one stays and moves to it at the next reload.
+  After a restart it counts the buckets published while Home Assistant was off,
+  up to 48 hours back.
 - `*_daily_energy_consumption`: the energy used since midnight, restarts at
   midnight. It shows energy about two hours late and misses the last evening hours,
   whose buckets are published after midnight. If a room has several thermostats,

@@ -469,6 +469,14 @@ class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
         )
 
     @property
+    def available(self) -> bool:
+        """Return if the room still has a thermostat, not only this device."""
+        return (
+            self.coordinator.last_update_success
+            and self._room_id in self.coordinator.data.room_energy
+        )
+
+    @property
     def extra_restore_state_data(self) -> RoomEnergyData:
         """Return what was counted, to continue from after a restart."""
         return self._data
