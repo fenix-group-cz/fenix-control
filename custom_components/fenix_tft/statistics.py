@@ -253,6 +253,28 @@ def convert_energy_api_data_to_statistics(
     return statistics
 
 
+def complete_energy_buckets(
+    buckets: list[EnergyMetric], bucket_offset: timedelta = ENERGY_BUCKET_OFFSET
+) -> dict[datetime, float]:
+    """
+    Return the energy (Wh) of each complete hourly bucket, keyed by its stamp.
+
+    A bucket covers the hour starting at its stamp minus bucket_offset; the
+    current hour is left out until it is complete. Negative values count as 0.
+    """
+    now = dt_util.utcnow()
+    complete: dict[datetime, float] = {}
+    for bucket in buckets:
+        if bucket.start is None:
+            continue
+        if bucket.start - bucket_offset + timedelta(hours=1) > now:
+            continue  # not complete yet
+        complete[bucket.start] = complete.get(bucket.start, 0.0) + max(
+            bucket.processed_value, 0.0
+        )
+    return complete
+
+
 def complete_hourly_energy(
     buckets: list[EnergyMetric], bucket_offset: timedelta = ENERGY_BUCKET_OFFSET
 ) -> dict[datetime, float]:
@@ -262,16 +284,10 @@ def complete_hourly_energy(
     Each bucket is booked in the hour it covers (its stamp minus bucket_offset);
     the current hour is left out until it is complete. Negative values count as 0.
     """
-    now = dt_util.utcnow()
-    hourly: dict[datetime, float] = {}
-    for bucket in buckets:
-        if bucket.start is None:
-            continue
-        start = bucket.start - bucket_offset
-        if start + timedelta(hours=1) > now:
-            continue  # not complete yet
-        hourly[start] = hourly.get(start, 0.0) + max(bucket.processed_value, 0.0)
-    return hourly
+    return {
+        stamp - bucket_offset: value
+        for stamp, value in complete_energy_buckets(buckets, bucket_offset).items()
+    }
 
 
 def recent_energy_statistic_id(room_id: str) -> str:

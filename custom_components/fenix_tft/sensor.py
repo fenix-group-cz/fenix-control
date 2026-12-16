@@ -19,6 +19,7 @@ from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    ENERGY_BUCKET_OFFSET,
     ENERGY_WINDOW,
     HOLIDAY_MODE_DISPLAY_NAMES,
     HOLIDAY_MODE_NONE,
@@ -28,7 +29,7 @@ from .const import (
 )
 from .entity import FenixTFTEntity
 from .helpers import parse_holiday_end
-from .statistics import complete_hourly_energy
+from .statistics import complete_energy_buckets
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -41,6 +42,9 @@ if TYPE_CHECKING:
     from .coordinator import FenixTFTCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+# Format of the room energy sensor's restore data; the first version had none
+ROOM_ENERGY_RESTORE_VERSION = 2
 
 # Sensors dropped in 1.9.0; template helpers can compute them
 REMOVED_SENSOR_KEYS = ("_temperature_difference", "_floor_air_difference")
@@ -338,15 +342,18 @@ class RoomEnergyData(ExtraStoredData):
 
     # Energy counted since the sensor was added (Wh)
     total: float = 0.0
-    # Energy counted per hour still in the polled window, keyed by hour start
+    # Energy counted per bucket still in the polled window, keyed by the
+    # bucket's stamp: unlike the hour it covers, the stamp doesn't change when
+    # the room's bucket offset does
     counted: dict[datetime, float] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
         """Return the data as a JSON-serializable dict."""
         return {
+            "version": ROOM_ENERGY_RESTORE_VERSION,
             "total": self.total,
             "counted": {
-                start.isoformat(): value for start, value in self.counted.items()
+                stamp.isoformat(): value for stamp, value in self.counted.items()
             },
         }
 
@@ -354,32 +361,40 @@ class RoomEnergyData(ExtraStoredData):
     def from_dict(cls, restored: dict[str, Any]) -> Self | None:
         """Return the data stored by as_dict, or None if it can't be read."""
         try:
-            counted = {}
-            for start, value in restored["counted"].items():
-                if (parsed := dt_util.parse_datetime(start)) is None:
+            counted: dict[datetime, float] = {}
+            for key, value in restored["counted"].items():
+                if (parsed := dt_util.parse_datetime(key)) is None:
                     return None
-                counted[parsed] = float(value)
+                if restored.get("version") == ROOM_ENERGY_RESTORE_VERSION:
+                    counted[parsed] = float(value)
+                    continue
+                # The first version keyed by the hour a bucket covers. Its stamp
+                # is that hour's start (WiFi Box) or end (TFT), and the room's
+                # offset may have changed since: remember it under both, so no
+                # bucket is counted twice.
+                for stamp in (parsed, parsed + ENERGY_BUCKET_OFFSET):
+                    counted[stamp] = max(counted.get(stamp, 0.0), float(value))
             return cls(total=float(restored["total"]), counted=counted)
         except KeyError, TypeError, ValueError, AttributeError:
             return None
 
-    def count(self, hourly: dict[datetime, float]) -> None:
+    def count(self, buckets: dict[datetime, float]) -> None:
         """
-        Add the energy of new hours and what known hours grew by.
+        Add the energy of new buckets and what known buckets grew by.
 
         A bucket that comes back lower is ignored, so the total never
-        decreases. Hours are forgotten once they lie a full window behind the
-        polled one: the oldest hour of a poll must still be known at the next
+        decreases. Buckets are forgotten once they lie a full window behind the
+        polled one: the oldest bucket of a poll must still be known at the next
         poll, or it would be counted again.
         """
-        for start, value in hourly.items():
-            previous = self.counted.get(start, 0.0)
+        for stamp, value in buckets.items():
+            previous = self.counted.get(stamp, 0.0)
             if value > previous:
                 self.total += value - previous
-                self.counted[start] = value
+                self.counted[stamp] = value
         oldest = dt_util.utcnow() - 2 * ENERGY_WINDOW
         self.counted = {
-            start: value for start, value in self.counted.items() if start >= oldest
+            stamp: value for stamp, value in self.counted.items() if stamp >= oldest
         }
 
 
@@ -425,12 +440,12 @@ class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
         room = self.coordinator.data.room_energy.get(self._room_id)
         if room is None or room.buckets is None:
             return  # keep the total until the energy can be fetched again
-        hourly = complete_hourly_energy(room.buckets, room.bucket_offset)
+        buckets = complete_energy_buckets(room.buckets, room.bucket_offset)
         if self._data is None:
             # New sensor: what the cloud reports now was used before it existed
-            self._data = RoomEnergyData(counted=hourly)
+            self._data = RoomEnergyData(counted=buckets)
             return
-        self._data.count(hourly)
+        self._data.count(buckets)
 
     @property
     def extra_restore_state_data(self) -> RoomEnergyData | None:
