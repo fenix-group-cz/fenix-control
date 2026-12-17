@@ -47,7 +47,7 @@ def main() -> None:
     en_keys = collect_keys(en_data)
 
     # Check each translation file
-    translation_files = ["cs.json", "de.json", "fr.json", "sk.json"]
+    translation_files = ["cs.json", "de.json", "fr.json", "nl.json", "sk.json"]
     all_good = True
 
     for tf in translation_files:
