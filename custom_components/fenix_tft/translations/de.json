@@ -96,6 +96,9 @@
       "connectivity_status": {
         "name": "Verbindung"
       },
+      "room_energy": {
+        "name": "Raumenergie"
+      },
       "daily_energy_consumption": {
         "name": "Täglicher Energieverbrauch"
       },

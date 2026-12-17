@@ -96,6 +96,9 @@
       "connectivity_status": {
         "name": "Připojení"
       },
+      "room_energy": {
+        "name": "Energie místnosti"
+      },
       "daily_energy_consumption": {
         "name": "Denní spotřeba energie"
       },

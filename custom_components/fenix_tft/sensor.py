@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, ClassVar
+from dataclasses import dataclass, field
+from datetime import timedelta
+from typing import TYPE_CHECKING, Any, ClassVar, Self
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -11,11 +13,14 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import UnitOfEnergy, UnitOfTemperature
+from homeassistant.core import callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.helpers.restore_state import ExtraStoredData, RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    ENERGY_WINDOW,
     HOLIDAY_MODE_DISPLAY_NAMES,
     HOLIDAY_MODE_NONE,
     HVAC_ACTION_HEATING,
@@ -24,6 +29,7 @@ from .const import (
 )
 from .entity import FenixTFTEntity
 from .helpers import parse_holiday_end
+from .statistics import complete_energy_buckets
 
 if TYPE_CHECKING:
     from datetime import datetime
@@ -36,6 +42,10 @@ if TYPE_CHECKING:
     from .coordinator import FenixTFTCoordinator
 
 _LOGGER = logging.getLogger(__name__)
+
+# Format of the room energy sensor's restore data; data of another format
+# starts the total again at 0
+ROOM_ENERGY_RESTORE_VERSION = 2
 
 # Sensors dropped in 1.9.0; template helpers can compute them
 REMOVED_SENSOR_KEYS = ("_temperature_difference", "_floor_air_difference")
@@ -52,6 +62,23 @@ async def async_setup_entry(
     coordinator = data["coordinator"]
 
     entities = []
+
+    # One energy total per room, on the room's thermostat with the lowest ID
+    room_devices: dict[str, str] = {}
+    for device_id, dev in coordinator.data.devices.items():
+        if dev.room_id is not None and dev.installation_id is not None:
+            room_devices[dev.room_id] = min(
+                room_devices.get(dev.room_id, device_id), device_id
+            )
+    entities.extend(
+        FenixRoomEnergySensor(
+            coordinator,
+            device_id,
+            coordinator.data.devices[device_id].installation_id,
+            room_id,
+        )
+        for room_id, device_id in room_devices.items()
+    )
 
     # Create sensors for each device in specific order
     for device_id, dev in coordinator.data.devices.items():
@@ -313,6 +340,155 @@ class FenixEnergyConsumptionSensor(FenixTFTEntity, SensorEntity):
         if self._device is None:
             return None
         return self.coordinator.data.daily_energy.get(self._device_id)
+
+
+@dataclass(slots=True)
+class RoomEnergyData(ExtraStoredData):
+    """What the room energy sensor has counted, kept over restarts."""
+
+    # Energy counted since the sensor was added (Wh)
+    total: float = 0.0
+    # Energy counted per bucket still in the polled window, keyed by the
+    # bucket's stamp: unlike the hour it covers, the stamp doesn't change when
+    # the room's bucket offset does
+    counted: dict[datetime, float] = field(default_factory=dict)
+    # When the sensor was added, until its first buckets were fetched
+    added: datetime | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        """Return the data as a JSON-serializable dict."""
+        return {
+            "version": ROOM_ENERGY_RESTORE_VERSION,
+            "total": self.total,
+            "counted": {
+                stamp.isoformat(): value for stamp, value in self.counted.items()
+            },
+            "added": self.added.isoformat() if self.added is not None else None,
+        }
+
+    @classmethod
+    def from_dict(cls, restored: dict[str, Any]) -> Self | None:
+        """Return the data stored by as_dict, or None if it can't be read."""
+        if restored.get("version") != ROOM_ENERGY_RESTORE_VERSION:
+            return None
+        try:
+            counted: dict[datetime, float] = {}
+            for key, value in restored["counted"].items():
+                if (parsed := dt_util.parse_datetime(key)) is None:
+                    return None
+                counted[parsed] = float(value)
+            added = None
+            if (stored_added := restored.get("added")) is not None and (
+                added := dt_util.parse_datetime(stored_added)
+            ) is None:
+                return None
+            return cls(total=float(restored["total"]), counted=counted, added=added)
+        except KeyError, TypeError, ValueError, AttributeError:
+            return None
+
+    def count(self, buckets: dict[datetime, float], bucket_offset: timedelta) -> None:
+        """
+        Add the energy of new buckets and what known buckets grew by.
+
+        The first buckets of hours that were complete when the sensor was added
+        are only remembered: they were used before the sensor existed. A bucket
+        that comes back lower is ignored, so the total never decreases. Buckets
+        are forgotten once they lie a full window behind the polled one: the
+        oldest bucket of a poll must still be known at the next poll, or it
+        would be counted again.
+        """
+        if self.added is not None:
+            self.counted.update(
+                (stamp, value)
+                for stamp, value in buckets.items()
+                if stamp - bucket_offset + timedelta(hours=1) <= self.added
+            )
+            self.added = None
+        for stamp, value in buckets.items():
+            previous = self.counted.get(stamp, 0.0)
+            if value > previous:
+                self.total += value - previous
+                self.counted[stamp] = value
+        oldest = dt_util.utcnow() - 2 * ENERGY_WINDOW
+        self.counted = {
+            stamp: value for stamp, value in self.counted.items() if stamp >= oldest
+        }
+
+
+class FenixRoomEnergySensor(FenixTFTEntity, SensorEntity, RestoreEntity):
+    """
+    Energy used by a room's heating, as a total for the Energy Dashboard.
+
+    Adds each hourly bucket once, when the cloud publishes it. The buckets of
+    hours complete when it was added are only remembered, not counted, so the
+    total starts at 0 instead of jumping by the energy of the last 48 hours.
+    """
+
+    _attr_translation_key = "room_energy"
+    _attr_native_unit_of_measurement = UnitOfEnergy.WATT_HOUR
+    _attr_suggested_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL_INCREASING
+
+    def __init__(
+        self,
+        coordinator: FenixTFTCoordinator,
+        device_id: str,
+        installation_id: str,
+        room_id: str,
+    ) -> None:
+        """Initialize the energy sensor of a room."""
+        super().__init__(coordinator, device_id)
+        self._room_id = room_id
+        # Room IDs are not known to be unique across installations
+        self._attr_unique_id = f"{installation_id}_{room_id}_energy"
+        self._data = RoomEnergyData()
+
+    async def async_added_to_hass(self) -> None:
+        """Restore what was counted, then count the buckets fetched since."""
+        await super().async_added_to_hass()
+        data = None
+        if (restored := await self.async_get_last_extra_data()) is not None:
+            data = RoomEnergyData.from_dict(restored.as_dict())
+        # A new sensor starts at 0, even if its first fetch fails
+        self._data = (
+            data if data is not None else RoomEnergyData(added=dt_util.utcnow())
+        )
+        self._count_buckets()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Count new buckets when the coordinator has fetched them."""
+        self._count_buckets()
+        super()._handle_coordinator_update()
+
+    def _count_buckets(self) -> None:
+        """Count the buckets of the room's latest fetch."""
+        room = self.coordinator.data.room_energy.get(self._room_id)
+        if room is None or room.buckets is None:
+            return  # keep the total until the energy can be fetched again
+        self._data.count(
+            complete_energy_buckets(room.buckets, room.bucket_offset),
+            room.bucket_offset,
+        )
+
+    @property
+    def available(self) -> bool:
+        """Return if the room still has a thermostat, not only this device."""
+        return (
+            self.coordinator.last_update_success
+            and self._room_id in self.coordinator.data.room_energy
+        )
+
+    @property
+    def extra_restore_state_data(self) -> RoomEnergyData:
+        """Return what was counted, to continue from after a restart."""
+        return self._data
+
+    @property
+    def native_value(self) -> float:
+        """Return the energy counted since the sensor was added (Wh)."""
+        return self._data.total
 
 
 def _holiday_mode_name(dev: Device) -> str:
