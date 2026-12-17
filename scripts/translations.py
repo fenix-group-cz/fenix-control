@@ -47,15 +47,14 @@ def main() -> None:
     en_keys = collect_keys(en_data)
 
     # Check each translation file
-    translation_files = ["cs.json", "de.json", "fr.json", "nl.json", "sk.json"]
+    # Every language file in the folder, so a new one is checked without a change here
+    translation_files = sorted(
+        path.name for path in translations_dir.glob("*.json") if path.name != "en.json"
+    )
     all_good = True
 
     for tf in translation_files:
         tf_path = translations_dir / tf
-        if not tf_path.exists():
-            print(f"Warning: {tf} not found, skipping.")  # noqa: T201
-            continue
-
         with tf_path.open(encoding="utf-8") as f:
             tf_data = json.load(f)
 
