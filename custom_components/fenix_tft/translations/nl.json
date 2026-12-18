@@ -1,0 +1,239 @@
+{
+  "title": "Fenix Control",
+  "config": {
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken met de FENIX-cloud.",
+      "invalid_auth": "E-mailadres en/of wachtwoord ongeldig.",
+      "unknown": "Er is een onverwachte fout opgetreden.",
+      "username_exists": "Een account met dit e-mailadres wordt al gevolgd."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord"
+        },
+        "description": "Verbinden met de Fenix API"
+      },
+      "reauth_confirm": {
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord"
+        },
+        "description": "Opnieuw aanmelden bij de Fenix API"
+      },
+      "reconfigure": {
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord"
+        },
+        "description": "Werk je accountgegevens bij om opnieuw verbinding te maken met de Fenix API"
+      }
+    },
+    "abort": {
+      "already_configured": "Dit account is al geconfigureerd.",
+      "reconfigure_successful": "Accountgegevens zijn bijgewerkt.",
+      "reauth_successful": "Opnieuw aanmelden is gelukt.",
+      "username_exists": "Een account met dit e-mailadres is al geconfigureerd."
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_auth": "E-mailadres en/of wachtwoord ongeldig.",
+      "unknown": "Er is een onverwachte fout opgetreden.",
+      "username_exists": "Een account met dit e-mailadres wordt al gevolgd."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "username": "E-mailadres",
+          "password": "Wachtwoord"
+        },
+        "title": "Fenix - Account opnieuw configureren",
+        "description": "Accountgegevens opnieuw configureren en opnieuw verbinden met de Fenix API"
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "thermostat": {
+        "name": "Thermostaat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "program": "Programma",
+              "defrost": "Vorstbeveiliging",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "floor_temperature": {
+        "name": "Vloertemperatuur"
+      },
+      "ambient_temperature": {
+        "name": "Ruimtetemperatuur"
+      },
+      "target_temperature": {
+        "name": "Doeltemperatuur"
+      },
+      "hvac_state": {
+        "name": "Verwarmingsstatus"
+      },
+      "preset_mode": {
+        "name": "Voorinstellingsmodus",
+        "state": {
+          "off": "Uit",
+          "holidays": "Vakantie",
+          "program": "Programma",
+          "defrost": "Vorstbeveiliging",
+          "boost": "Boost",
+          "manual": "Handmatig"
+        }
+      },
+      "connectivity_status": {
+        "name": "Verbinding"
+      },
+      "room_energy": {
+        "name": "Energie van de ruimte"
+      },
+      "daily_energy_consumption": {
+        "name": "Dagelijks energieverbruik"
+      },
+      "holiday_mode": {
+        "name": "Vakantiemodus"
+      },
+      "holiday_schedule_until": {
+        "name": "Vakantieschema tot"
+      },
+      "holiday_target_temperature": {
+        "name": "Vakantie-doeltemperatuur"
+      }
+    }
+  },
+  "services": {
+    "set_holiday_schedule": {
+      "name": "Vakantieschema instellen",
+      "description": "Stel een vakantieschema in voor alle thermostaten van de installatie. Dit vervangt het normale weekprogramma voor de opgegeven periode.",
+      "fields": {
+        "entity_id": {
+          "name": "Thermostaat",
+          "description": "Een willekeurige thermostaatentiteit van de installatie (de vakantie geldt voor de hele installatie)."
+        },
+        "start_date": {
+          "name": "Startdatum",
+          "description": "Datum en tijd waarop het vakantieschema begint. TFT-thermostaten ronden af naar beneden op het volle uur."
+        },
+        "end_date": {
+          "name": "Einddatum",
+          "description": "Datum en tijd waarop het vakantieschema eindigt en het normale programma hervat. TFT-thermostaten ronden af naar beneden op het volle uur."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "De verwarmingsmodus tijdens de vakantieperiode."
+        }
+      }
+    },
+    "cancel_holiday_schedule": {
+      "name": "Vakantieschema annuleren",
+      "description": "Annuleer de actieve of geplande vakantie voor alle thermostaten van de installatie; ze keren terug naar hun normale weekprogramma.",
+      "fields": {
+        "entity_id": {
+          "name": "Thermostaat",
+          "description": "Een willekeurige thermostaatentiteit van de installatie (de annulering geldt voor de hele installatie)."
+        }
+      }
+    },
+    "import_historical_statistics": {
+      "name": "Historische statistieken importeren",
+      "description": "Importeer historische energieverbruiksgegevens als externe statistieken. De gegevens verschijnen als een aparte externe statistiek (bijv. fenix_tft:device_name_history) die je aan het Energie-dashboard kunt toevoegen zonder de huidige gegevens van de hoofdsensor te beïnvloeden. Ondersteunt gerichte aanvullingen met `days_back` of de volledige geschiedenis in jaarlijkse delen.",
+      "fields": {
+        "energy_entity": {
+          "name": "Energie-entiteit",
+          "description": "Kies de energieverbruikssensor waarvoor historische gegevens geïmporteerd worden. De gegevens worden als aparte externe statistiek geïmporteerd."
+        },
+        "days_back": {
+          "name": "Aantal dagen",
+          "description": "Aantal dagen historische gegevens om te importeren (1-365). Wordt genegeerd als de volledige geschiedenis geïmporteerd wordt."
+        },
+        "import_all_history": {
+          "name": "Volledige geschiedenis importeren",
+          "description": "Importeer alle beschikbare historische energiegegevens van Fenix in opeenvolgende jaarlijkse delen. Als dit aan staat, wordt `days_back` genegeerd."
+        }
+      }
+    }
+  },
+  "issues": {
+    "coordinator_unavailable": {
+      "title": "Kan geen verbinding maken met Fenix Control",
+      "description": "De integratie kon {consecutive_failures} keer na elkaar geen verbinding maken met de Fenix Control cloud-API. Om dit op te lossen:\n1. Controleer je internetverbinding.\n2. Controleer of de Fenix-clouddienst bereikbaar is.\n3. Herlaad de integratie via **Instellingen → Apparaten & diensten → Fenix Control → ⋮ → Herladen**.\n4. Als het probleem blijft, configureer je accountgegevens opnieuw."
+    }
+  },
+  "exceptions": {
+    "end_date_before_start": {
+      "message": "De einddatum moet na de startdatum liggen."
+    },
+    "entity_not_found": {
+      "message": "Entiteit {entity_id} niet gevonden of niet gekoppeld aan een geldige installatie."
+    },
+    "installation_id_missing": {
+      "message": "Installatie-ID ontbreekt voor het gekozen apparaat."
+    },
+    "api_error_set_holiday": {
+      "message": "Vakantieschema instellen is mislukt. Controleer je verbinding en probeer het opnieuw."
+    },
+    "api_error_cancel_holiday": {
+      "message": "Vakantieschema annuleren is mislukt. Controleer je verbinding en probeer het opnieuw."
+    },
+    "integration_not_loaded": {
+      "message": "De integratie is niet geladen. Herlaad de integratie en probeer het opnieuw."
+    },
+    "device_not_found": {
+      "message": "Geen apparaat gevonden voor de gekozen entiteit."
+    },
+    "device_id_missing": {
+      "message": "Apparaat-ID ontbreekt voor het gekozen apparaat."
+    },
+    "device_data_not_found": {
+      "message": "Apparaatgegevens niet gevonden in de coördinator."
+    },
+    "room_installation_missing": {
+      "message": "Ruimte-ID of installatie-ID ontbreekt voor het gekozen apparaat."
+    },
+    "no_entity_selected": {
+      "message": "Kies een energiesensor om gegevens voor te importeren."
+    },
+    "import_failed": {
+      "message": "Historische statistieken importeren is mislukt. Bekijk de logboeken voor meer details."
+    },
+    "missing_subscription_id": {
+      "message": "Abonnements-ID ontbreekt; historische gegevens kunnen niet geïmporteerd worden. Meld je opnieuw aan of controleer de rechten van je account."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperatuur {temp}°C ligt buiten het bereik. Moet tussen {min}°C en {max}°C liggen."
+    },
+    "temperature_step_invalid": {
+      "message": "Temperatuur {temp}°C past niet bij de stapgrootte van {step}°C."
+    },
+    "no_target_mode": {
+      "message": "De thermostaat staat uit of in een modus zonder doeltemperatuur. Stel een HVAC-modus in samen met de temperatuur, of zet de thermostaat eerst aan."
+    },
+    "unsupported_hvac_mode": {
+      "message": "De HVAC-modus {hvac_mode} wordt niet ondersteund."
+    },
+    "api_error_set_temperature": {
+      "message": "Doeltemperatuur instellen is mislukt. Controleer je verbinding en probeer het opnieuw."
+    },
+    "api_error_set_hvac_mode": {
+      "message": "HVAC-modus instellen is mislukt. Controleer je verbinding en probeer het opnieuw."
+    },
+    "api_error_set_preset_mode": {
+      "message": "Voorinstellingsmodus instellen is mislukt. Controleer je verbinding en probeer het opnieuw."
+    },
+    "auth_failed": {
+      "message": "Aanmelden bij de FENIX-cloud is mislukt. Meld de integratie opnieuw aan."
+    }
+  }
+}
