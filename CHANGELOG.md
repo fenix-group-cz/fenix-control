@@ -9,10 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.12.0] - 2026-12-18
+
 ### Added
 
-- Each room gets a "Room energy" sensor (`*_room_energy`, kWh, total increasing) for the Energy Dashboard. Unlike the hourly statistic, it belongs to the thermostat's device, so the Energy Dashboard shows the heating with its device and area. It adds each hourly bucket once, when the cloud publishes it, so Home Assistant books the energy about two hours after the hour it covers. It starts at 0 and continues after a restart, counting the buckets published while Home Assistant was off. The hourly statistic `fenix_tft:energy_<room id>` stays the hour-accurate source.
-- Dutch translation.
+- Each room gets a "Room energy" sensor (`*_room_energy`, kWh, total increasing) for the Energy Dashboard. Unlike the hourly statistic, it belongs to the thermostat's device, so the Energy Dashboard shows the heating with its device and area. It adds each hourly bucket once, when the cloud publishes it, so Home Assistant books the energy about two hours after the hour it covers. It starts at 0 and continues after a restart, counting the buckets published while Home Assistant was off. The hourly statistic `fenix_tft:energy_<room id>` stays the hour-accurate source ([#281](https://github.com/fenix-group-cz/fenix-control/pull/281), thanks @humbeecc).
+- Dutch translation ([#282](https://github.com/fenix-group-cz/fenix-control/pull/282)).
 
 ---
 
