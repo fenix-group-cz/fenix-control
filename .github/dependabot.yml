@@ -4,24 +4,35 @@ updates:
   - package-ecosystem: "devcontainers"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
 
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
     groups:
-      # init and analyze must run the same CodeQL version
-      codeql-action:
+      # One PR for all actions; also keeps CodeQL init and analyze on the same version
+      github-actions:
         patterns:
-          - "github/codeql-action*"
+          - "*"
 
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
-      interval: "daily"
+      interval: "weekly"
+      day: "monday"
+    # Skip releases younger than a week (quickly replaced versions never show up)
+    cooldown:
+      default-days: 7
+    groups:
+      pip:
+        patterns:
+          - "*"
