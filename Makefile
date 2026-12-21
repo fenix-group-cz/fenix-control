@@ -54,7 +54,10 @@ install: ## Create .venv and install all dependencies (including test extras)
 		$(PYTHON) -m venv "$(VENV)"; \
 	fi; \
 	$(VENV_PYTHON) -m pip install --upgrade pip; \
-	$(VENV_PYTHON) -m pip install --requirement requirements.txt --requirement requirements-test.txt; \
+	ha_version="$$(sed -n 's/^pytest-homeassistant==//p' requirements-test.txt)"; \
+	$(VENV_PYTHON) -m pip install \
+		--constraint "https://raw.githubusercontent.com/home-assistant/core/$${ha_version}/homeassistant/package_constraints.txt" \
+		--requirement requirements.txt --requirement requirements-test.txt; \
 	if [[ -d "$(PYFENIXCONTROL_DIR)" ]]; then \
 		echo "Installing local pyfenixcontrol from $(PYFENIXCONTROL_DIR) (editable)"; \
 		$(VENV_PYTHON) -m pip install --editable "$(PYFENIXCONTROL_DIR)"; \

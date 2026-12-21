@@ -47,7 +47,13 @@ jobs:
           cache: "pip"
 
       - name: Install requirements
-        run: python3 -m pip install -r requirements.txt -r requirements-test.txt
+        # Home Assistant's package constraints for the release pytest-homeassistant pins,
+        # so transitive dependencies (e.g. habluetooth) match what Home Assistant installs
+        run: |
+          ha_version="$(sed -n 's/^pytest-homeassistant==//p' requirements-test.txt)"
+          python3 -m pip install \
+            --constraint "https://raw.githubusercontent.com/home-assistant/core/${ha_version}/homeassistant/package_constraints.txt" \
+            -r requirements.txt -r requirements-test.txt
 
       - name: Test
         run: python3 -m pytest tests/ -v
