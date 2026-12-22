@@ -1,0 +1,239 @@
+{
+  "title": "Fenix Control",
+  "config": {
+    "error": {
+      "cannot_connect": "Nie udało się połączyć z chmurą FENIX.",
+      "invalid_auth": "Nieprawidłowy adres e-mail lub hasło.",
+      "unknown": "Wystąpił nieoczekiwany błąd.",
+      "username_exists": "Konto z podanym adresem e-mail jest już dodane."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "username": "E-mail",
+          "password": "Hasło"
+        },
+        "description": "Połącz z API Fenix"
+      },
+      "reauth_confirm": {
+        "data": {
+          "username": "E-mail",
+          "password": "Hasło"
+        },
+        "description": "Ponownie uwierzytelnij się w API Fenix"
+      },
+      "reconfigure": {
+        "data": {
+          "username": "E-mail",
+          "password": "Hasło"
+        },
+        "description": "Zaktualizuj dane logowania, aby ponownie połączyć się z API Fenix"
+      }
+    },
+    "abort": {
+      "already_configured": "To konto jest już skonfigurowane.",
+      "reconfigure_successful": "Dane logowania do konta zostały pomyślnie zaktualizowane.",
+      "reauth_successful": "Ponowne uwierzytelnienie zakończyło się powodzeniem.",
+      "username_exists": "Konto z tym adresem e-mail jest już skonfigurowane."
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_auth": "Nieprawidłowy adres e-mail lub hasło.",
+      "unknown": "Wystąpił nieoczekiwany błąd.",
+      "username_exists": "Konto z podanym adresem e-mail jest już dodane."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "username": "E-mail",
+          "password": "Hasło"
+        },
+        "title": "Fenix - Rekonfiguracja konta",
+        "description": "Zmień dane konta i ponownie połącz się z API Fenix"
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "thermostat": {
+        "name": "Termostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "program": "Program",
+              "defrost": "Ochrona przed mrozem",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "floor_temperature": {
+        "name": "Temperatura podłogi"
+      },
+      "ambient_temperature": {
+        "name": "Temperatura w pomieszczeniu"
+      },
+      "target_temperature": {
+        "name": "Temperatura docelowa"
+      },
+      "hvac_state": {
+        "name": "Stan ogrzewania"
+      },
+      "preset_mode": {
+        "name": "Tryb preset",
+        "state": {
+          "off": "Wyłączony",
+          "holidays": "Wakacje",
+          "program": "Program",
+          "defrost": "Ochrona przed mrozem",
+          "boost": "Boost",
+          "manual": "Ręczny"
+        }
+      },
+      "connectivity_status": {
+        "name": "Łączność"
+      },
+      "room_energy": {
+        "name": "Energia pomieszczenia"
+      },
+      "daily_energy_consumption": {
+        "name": "Dzienne zużycie energii"
+      },
+      "holiday_mode": {
+        "name": "Tryb wakacyjny"
+      },
+      "holiday_schedule_until": {
+        "name": "Harmonogram wakacyjny do"
+      },
+      "holiday_target_temperature": {
+        "name": "Temperatura docelowa podczas wakacji"
+      }
+    }
+  },
+  "services": {
+    "set_holiday_schedule": {
+      "name": "Ustaw harmonogram wakacyjny",
+      "description": "Ustaw harmonogram wakacyjny dla wszystkich termostatów w instalacji. Nadpisuje on zwykły program tygodniowy na wskazany okres.",
+      "fields": {
+        "entity_id": {
+          "name": "Termostat",
+          "description": "Dowolna encja termostatu z instalacji (tryb wakacyjny dotyczy całej instalacji)."
+        },
+        "start_date": {
+          "name": "Data rozpoczęcia",
+          "description": "Data i godzina rozpoczęcia harmonogramu wakacyjnego. Termostaty TFT zaokrąglają ją w dół do pełnej godziny."
+        },
+        "end_date": {
+          "name": "Data zakończenia",
+          "description": "Data i godzina zakończenia harmonogramu wakacyjnego i powrotu do zwykłego programu. Termostaty TFT zaokrąglają ją w dół do pełnej godziny."
+        },
+        "mode": {
+          "name": "Tryb",
+          "description": "Tryb ogrzewania używany w okresie wakacyjnym."
+        }
+      }
+    },
+    "cancel_holiday_schedule": {
+      "name": "Anuluj harmonogram wakacyjny",
+      "description": "Anuluj aktywny lub zaplanowany tryb wakacyjny dla wszystkich termostatów w instalacji i przywróć zwykły program tygodniowy.",
+      "fields": {
+        "entity_id": {
+          "name": "Termostat",
+          "description": "Dowolna encja termostatu z instalacji (anulowanie dotyczy całej instalacji)."
+        }
+      }
+    },
+    "import_historical_statistics": {
+      "name": "Importuj statystyki historyczne",
+      "description": "Zaimportuj historyczne dane zużycia energii jako statystyki zewnętrzne. Pojawią się jako osobna statystyka zewnętrzna (np. fenix_tft:device_name_history), którą można dodać do panelu Energia bez zakłócania bieżących danych głównego sensora. Obsługuje import wsteczny za pomocą `days_back` lub import całej historii w partiach rocznych.",
+      "fields": {
+        "energy_entity": {
+          "name": "Encja energii",
+          "description": "Wybierz sensor zużycia energii, dla którego chcesz zaimportować dane historyczne. Dane zostaną zaimportowane jako osobna statystyka zewnętrzna."
+        },
+        "days_back": {
+          "name": "Liczba dni do importu",
+          "description": "Liczba dni danych historycznych do importu (1-365). Ignorowane podczas importu całej dostępnej historii."
+        },
+        "import_all_history": {
+          "name": "Importuj całą dostępną historię",
+          "description": "Zaimportuj wszystkie historyczne dane energii dostępne w Fenix w kolejnych partiach rocznych. Gdy ta opcja jest włączona, `days_back` jest ignorowane."
+        }
+      }
+    }
+  },
+  "issues": {
+    "coordinator_unavailable": {
+      "title": "Nie można połączyć się z Fenix Control",
+      "description": "Integracji nie udało się połączyć z API chmurowym Fenix Control {consecutive_failures} razy z rzędu. Aby rozwiązać ten problem:\n1. Sprawdź połączenie z internetem.\n2. Upewnij się, że usługa chmurowa Fenix jest dostępna.\n3. Przeładuj integrację w **Ustawienia → Urządzenia oraz usługi → Fenix Control → ⋮ → Załaduj ponownie**.\n4. Jeśli problem nie ustąpi, skonfiguruj ponownie dane logowania do konta."
+    }
+  },
+  "exceptions": {
+    "end_date_before_start": {
+      "message": "Data zakończenia musi być późniejsza niż data rozpoczęcia."
+    },
+    "entity_not_found": {
+      "message": "Nie znaleziono encji {entity_id} lub nie jest ona powiązana z prawidłową instalacją."
+    },
+    "installation_id_missing": {
+      "message": "Brakuje identyfikatora instalacji dla wybranego urządzenia."
+    },
+    "api_error_set_holiday": {
+      "message": "Nie udało się ustawić harmonogramu wakacyjnego. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "api_error_cancel_holiday": {
+      "message": "Nie udało się anulować harmonogramu wakacyjnego. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "integration_not_loaded": {
+      "message": "Integracja nie jest załadowana. Załaduj ją ponownie i spróbuj jeszcze raz."
+    },
+    "device_not_found": {
+      "message": "Nie znaleziono urządzenia dla wybranej encji."
+    },
+    "device_id_missing": {
+      "message": "Brakuje identyfikatora urządzenia dla wybranego urządzenia."
+    },
+    "device_data_not_found": {
+      "message": "Nie znaleziono danych urządzenia w koordynatorze."
+    },
+    "room_installation_missing": {
+      "message": "Brakuje identyfikatora pokoju lub instalacji dla wybranego urządzenia."
+    },
+    "no_entity_selected": {
+      "message": "Wybierz sensor energii, dla którego chcesz zaimportować dane."
+    },
+    "import_failed": {
+      "message": "Nie udało się zaimportować statystyk historycznych. Sprawdź logi, aby uzyskać więcej szczegółów."
+    },
+    "missing_subscription_id": {
+      "message": "Brakuje identyfikatora subskrypcji; nie można zaimportować danych historycznych. Uwierzytelnij się ponownie lub sprawdź uprawnienia konta."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperatura {temp}°C jest poza zakresem. Musi mieścić się między {min}°C a {max}°C."
+    },
+    "temperature_step_invalid": {
+      "message": "Temperatura {temp}°C nie jest zgodna z krokiem {step}°C."
+    },
+    "no_target_mode": {
+      "message": "Termostat jest wyłączony lub w trybie bez temperatury docelowej. Ustaw tryb HVAC razem z temperaturą lub najpierw włącz termostat."
+    },
+    "unsupported_hvac_mode": {
+      "message": "Tryb HVAC {hvac_mode} nie jest obsługiwany."
+    },
+    "api_error_set_temperature": {
+      "message": "Nie udało się ustawić temperatury docelowej. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "api_error_set_hvac_mode": {
+      "message": "Nie udało się ustawić trybu HVAC. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "api_error_set_preset_mode": {
+      "message": "Nie udało się ustawić trybu preset. Sprawdź połączenie i spróbuj ponownie."
+    },
+    "auth_failed": {
+      "message": "Uwierzytelnienie w chmurze FENIX nie powiodło się. Uwierzytelnij integrację ponownie."
+    }
+  }
+}
