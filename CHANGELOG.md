@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.12.1] - 2026-12-22
+
+### Added
+
+- Polish translation ([#288](https://github.com/fenix-group-cz/fenix-control/pull/288), thanks @olaf6630).
+
+---
+
 ## [1.12.0] - 2026-12-18
 
 ### Added
