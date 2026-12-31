@@ -215,7 +215,7 @@
       "message": "Teplota {temp}°C je mimo povolený rozsah. Musí být mezi {min}°C a {max}°C."
     },
     "temperature_step_invalid": {
-      "message": "Temperature {temp}°C is not aligned to the {step}°C step size."
+      "message": "Teplota {temp}°C neodpovídá kroku {step}°C."
     },
     "no_target_mode": {
       "message": "Termostat je vypnutý nebo v režimu bez cílové teploty. Nastavte režim spolu s teplotou nebo termostat nejprve zapněte."

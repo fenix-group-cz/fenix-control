@@ -215,7 +215,7 @@
       "message": "Temperatur {temp}°C liegt außerhalb des zulässigen Bereichs. Erlaubt sind {min}°C bis {max}°C."
     },
     "temperature_step_invalid": {
-      "message": "Temperature {temp}°C is not aligned to the {step}°C step size."
+      "message": "Temperatur {temp}°C entspricht nicht der Schrittweite {step}°C."
     },
     "no_target_mode": {
       "message": "Der Thermostat ist ausgeschaltet oder in einem Modus ohne Solltemperatur. Legen Sie zusammen mit der Temperatur einen Modus fest oder schalten Sie den Thermostat zuerst ein."
