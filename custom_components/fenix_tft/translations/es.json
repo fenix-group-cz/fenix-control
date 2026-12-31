@@ -62,7 +62,7 @@
           "preset_mode": {
             "state": {
               "program": "Programa",
-              "defrost": "Antihielo",
+              "defrost": "Anticongelante",
               "boost": "Boost"
             }
           }
@@ -88,7 +88,7 @@
           "off": "Apagado",
           "holidays": "Vacaciones",
           "program": "Programa",
-          "defrost": "Antihielo",
+          "defrost": "Anticongelante",
           "boost": "Boost",
           "manual": "Manual"
         }
