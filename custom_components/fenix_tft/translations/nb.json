@@ -1,0 +1,239 @@
+{
+  "title": "Fenix Control",
+  "config": {
+    "error": {
+      "cannot_connect": "Kunne ikke koble til FENIX-skyen.",
+      "invalid_auth": "E-post og/eller passord er ugyldig.",
+      "unknown": "Det oppstod en uventet feil.",
+      "username_exists": "En konto med den oppgitte e-postadressen følges allerede."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "username": "E-post",
+          "password": "Passord"
+        },
+        "description": "Koble til Fenix-API-et"
+      },
+      "reauth_confirm": {
+        "data": {
+          "username": "E-post",
+          "password": "Passord"
+        },
+        "description": "Autentiser på nytt med Fenix-API-et"
+      },
+      "reconfigure": {
+        "data": {
+          "username": "E-post",
+          "password": "Passord"
+        },
+        "description": "Oppdater kontolegitimasjonen din for å koble til Fenix-API-et på nytt"
+      }
+    },
+    "abort": {
+      "already_configured": "Denne kontoen er allerede konfigurert.",
+      "reconfigure_successful": "Kontolegitimasjonen ble oppdatert.",
+      "reauth_successful": "Ny autentisering var vellykket.",
+      "username_exists": "En konto med denne e-postadressen er allerede konfigurert."
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_auth": "E-post og/eller passord er ugyldig.",
+      "unknown": "Det oppstod en uventet feil.",
+      "username_exists": "En konto med den oppgitte e-postadressen følges allerede."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "username": "E-post",
+          "password": "Passord"
+        },
+        "title": "Fenix – Ny konfigurasjon av konto",
+        "description": "Konfigurer kontodetaljene på nytt og koble til Fenix-API-et igjen"
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "thermostat": {
+        "name": "Termostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "program": "Program",
+              "defrost": "Frostsikring",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "floor_temperature": {
+        "name": "Gulvtemperatur"
+      },
+      "ambient_temperature": {
+        "name": "Omgivelsestemperatur"
+      },
+      "target_temperature": {
+        "name": "Måltemperatur"
+      },
+      "hvac_state": {
+        "name": "HVAC-tilstand"
+      },
+      "preset_mode": {
+        "name": "Forhåndsinnstilt modus",
+        "state": {
+          "off": "Av",
+          "holidays": "Ferie",
+          "program": "Program",
+          "defrost": "Frostsikring",
+          "boost": "Boost",
+          "manual": "Manuell"
+        }
+      },
+      "connectivity_status": {
+        "name": "Tilkobling"
+      },
+      "room_energy": {
+        "name": "Romenergi"
+      },
+      "daily_energy_consumption": {
+        "name": "Daglig energiforbruk"
+      },
+      "holiday_mode": {
+        "name": "Feriemodus"
+      },
+      "holiday_schedule_until": {
+        "name": "Ferieplan til"
+      },
+      "holiday_target_temperature": {
+        "name": "Måltemperatur for ferie"
+      }
+    }
+  },
+  "services": {
+    "set_holiday_schedule": {
+      "name": "Angi ferieplan",
+      "description": "Angir en ferieplan for alle termostater i installasjonen. Dette overstyrer det vanlige ukeprogrammet i den angitte perioden.",
+      "fields": {
+        "entity_id": {
+          "name": "Termostat",
+          "description": "Hvilken som helst termostatentitet fra installasjonen (ferie gjelder hele installasjonen)."
+        },
+        "start_date": {
+          "name": "Startdato",
+          "description": "Dato og klokkeslett for når ferieplanen skal starte. TFT-termostater runder det ned til hel time."
+        },
+        "end_date": {
+          "name": "Sluttdato",
+          "description": "Dato og klokkeslett for når ferieplanen skal avsluttes og det vanlige programmet gjenopptas. TFT-termostater runder det ned til hel time."
+        },
+        "mode": {
+          "name": "Modus",
+          "description": "Oppvarmingsmodusen som skal brukes i ferieperioden."
+        }
+      }
+    },
+    "cancel_holiday_schedule": {
+      "name": "Avbryt ferieplan",
+      "description": "Avbryter den aktive eller planlagte ferien for alle termostater i installasjonen og setter dem tilbake til det vanlige ukeprogrammet.",
+      "fields": {
+        "entity_id": {
+          "name": "Termostat",
+          "description": "Hvilken som helst termostatentitet fra installasjonen (avbrytelsen gjelder hele installasjonen)."
+        }
+      }
+    },
+    "import_historical_statistics": {
+      "name": "Importer historisk statistikk",
+      "description": "Importerer historiske data om energiforbruk som ekstern statistikk. Dataene vises som en egen ekstern statistikk (f.eks. fenix_tft:device_name_history) som kan legges til i energioversikten uten å forstyrre gjeldende data fra hovedsensoren. Støtter målrettet etterfylling med `days_back` eller import av hele historikken i årlige partier.",
+      "fields": {
+        "energy_entity": {
+          "name": "Energientitet",
+          "description": "Velg energiforbrukssensoren du vil importere historiske data for. Dataene importeres som en egen ekstern statistikk."
+        },
+        "days_back": {
+          "name": "Dager å importere",
+          "description": "Antall dager med historiske data som skal importeres (1–365). Ignoreres når hele den tilgjengelige historikken importeres."
+        },
+        "import_all_history": {
+          "name": "Importer hele den tilgjengelige historikken",
+          "description": "Importerer alle historiske energidata som er tilgjengelige fra Fenix, i etterfølgende årlige partier. Når dette er aktivert, ignoreres `days_back`."
+        }
+      }
+    }
+  },
+  "issues": {
+    "coordinator_unavailable": {
+      "title": "Kan ikke koble til Fenix Control",
+      "description": "Integrasjonen har ikke klart å koble til Fenix Control sky-API-et {consecutive_failures} ganger på rad. Slik løser du det:\n1. Sjekk internettforbindelsen din.\n2. Kontroller at Fenix sky-tjenesten er tilgjengelig.\n3. Last inn integrasjonen på nytt fra **Innstillinger → Enheter og tjenester → Fenix Control → ⋮ → Last inn på nytt**.\n4. Hvis problemet vedvarer, konfigurer kontolegitimasjonen din på nytt."
+    }
+  },
+  "exceptions": {
+    "end_date_before_start": {
+      "message": "Sluttdatoen må være etter startdatoen."
+    },
+    "entity_not_found": {
+      "message": "Fant ikke entiteten {entity_id}, eller den er ikke knyttet til en gyldig installasjon."
+    },
+    "installation_id_missing": {
+      "message": "Installasjons-ID mangler for den valgte enheten."
+    },
+    "api_error_set_holiday": {
+      "message": "Kunne ikke angi ferieplanen. Sjekk forbindelsen og prøv igjen."
+    },
+    "api_error_cancel_holiday": {
+      "message": "Kunne ikke avbryte ferieplanen. Sjekk forbindelsen og prøv igjen."
+    },
+    "integration_not_loaded": {
+      "message": "Integrasjonen er ikke lastet inn. Last inn integrasjonen på nytt og prøv igjen."
+    },
+    "device_not_found": {
+      "message": "Fant ikke enheten for den valgte entiteten."
+    },
+    "device_id_missing": {
+      "message": "Enhets-ID mangler for den valgte enheten."
+    },
+    "device_data_not_found": {
+      "message": "Fant ikke enhetsdata i koordinatoren."
+    },
+    "room_installation_missing": {
+      "message": "Rom-ID eller installasjons-ID mangler for den valgte enheten."
+    },
+    "no_entity_selected": {
+      "message": "Velg en energisensor å importere data for."
+    },
+    "import_failed": {
+      "message": "Kunne ikke importere historisk statistikk. Se loggene for mer informasjon."
+    },
+    "missing_subscription_id": {
+      "message": "Abonnements-ID mangler; kan ikke importere historiske data. Autentiser på nytt eller sjekk kontotillatelsene dine."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperaturen {temp}°C er utenfor tillatt område. Må være mellom {min}°C og {max}°C."
+    },
+    "temperature_step_invalid": {
+      "message": "Temperaturen {temp}°C er ikke justert til trinnstørrelsen på {step}°C."
+    },
+    "no_target_mode": {
+      "message": "Termostaten er av eller i en modus uten måltemperatur. Angi en HVAC-modus sammen med temperaturen, eller slå på termostaten først."
+    },
+    "unsupported_hvac_mode": {
+      "message": "HVAC-modusen {hvac_mode} støttes ikke."
+    },
+    "api_error_set_temperature": {
+      "message": "Kunne ikke angi måltemperaturen. Sjekk forbindelsen og prøv igjen."
+    },
+    "api_error_set_hvac_mode": {
+      "message": "Kunne ikke angi HVAC-modusen. Sjekk forbindelsen og prøv igjen."
+    },
+    "api_error_set_preset_mode": {
+      "message": "Kunne ikke angi forhåndsinnstilt modus. Sjekk forbindelsen og prøv igjen."
+    },
+    "auth_failed": {
+      "message": "Autentisering med FENIX-skyen mislyktes. Autentiser integrasjonen på nytt."
+    }
+  }
+}
