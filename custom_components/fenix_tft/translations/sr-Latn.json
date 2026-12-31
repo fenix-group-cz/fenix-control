@@ -1,0 +1,239 @@
+{
+  "title": "Fenix Control",
+  "config": {
+    "error": {
+      "cannot_connect": "Povezivanje sa FENIX oblakom nije uspelo.",
+      "invalid_auth": "Imejl i/ili lozinka nisu ispravni.",
+      "unknown": "Došlo je do neočekivane greške.",
+      "username_exists": "Nalog sa navedenim imejlom se već prati."
+    },
+    "step": {
+      "user": {
+        "data": {
+          "username": "Imejl",
+          "password": "Lozinka"
+        },
+        "description": "Poveži se sa Fenix API-jem"
+      },
+      "reauth_confirm": {
+        "data": {
+          "username": "Imejl",
+          "password": "Lozinka"
+        },
+        "description": "Ponovna autentifikacija sa Fenix API-jem"
+      },
+      "reconfigure": {
+        "data": {
+          "username": "Imejl",
+          "password": "Lozinka"
+        },
+        "description": "Ažurirajte podatke naloga da biste se ponovo povezali sa Fenix API-jem"
+      }
+    },
+    "abort": {
+      "already_configured": "Ovaj nalog je već podešen.",
+      "reconfigure_successful": "Podaci naloga su uspešno ažurirani.",
+      "reauth_successful": "Ponovna autentifikacija je uspela.",
+      "username_exists": "Nalog sa ovim imejlom je već podešen."
+    }
+  },
+  "options": {
+    "error": {
+      "invalid_auth": "Imejl i/ili lozinka nisu ispravni.",
+      "unknown": "Došlo je do neočekivane greške.",
+      "username_exists": "Nalog sa navedenim imejlom se već prati."
+    },
+    "step": {
+      "init": {
+        "data": {
+          "username": "Imejl",
+          "password": "Lozinka"
+        },
+        "title": "Fenix – Ponovno podešavanje naloga",
+        "description": "Ponovo podesite podatke naloga i povežite se sa Fenix API-jem"
+      }
+    }
+  },
+  "entity": {
+    "climate": {
+      "thermostat": {
+        "name": "Termostat",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "program": "Program",
+              "defrost": "Zaštita od smrzavanja",
+              "boost": "Boost"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "floor_temperature": {
+        "name": "Temperatura poda"
+      },
+      "ambient_temperature": {
+        "name": "Temperatura okoline"
+      },
+      "target_temperature": {
+        "name": "Ciljna temperatura"
+      },
+      "hvac_state": {
+        "name": "HVAC stanje"
+      },
+      "preset_mode": {
+        "name": "Unapred podešeni režim",
+        "state": {
+          "off": "Isključeno",
+          "holidays": "Odmor",
+          "program": "Program",
+          "defrost": "Zaštita od smrzavanja",
+          "boost": "Boost",
+          "manual": "Ručno"
+        }
+      },
+      "connectivity_status": {
+        "name": "Povezanost"
+      },
+      "room_energy": {
+        "name": "Energija prostorije"
+      },
+      "daily_energy_consumption": {
+        "name": "Dnevna potrošnja energije"
+      },
+      "holiday_mode": {
+        "name": "Režim odmora"
+      },
+      "holiday_schedule_until": {
+        "name": "Raspored odmora do"
+      },
+      "holiday_target_temperature": {
+        "name": "Ciljna temperatura tokom odmora"
+      }
+    }
+  },
+  "services": {
+    "set_holiday_schedule": {
+      "name": "Podesi raspored odmora",
+      "description": "Podešava raspored odmora za sve termostate u instalaciji. Ovo zamenjuje uobičajeni nedeljni program za navedeni period.",
+      "fields": {
+        "entity_id": {
+          "name": "Termostat",
+          "description": "Bilo koji entitet termostata iz instalacije (odmor važi za celu instalaciju)."
+        },
+        "start_date": {
+          "name": "Datum početka",
+          "description": "Datum i vreme kada raspored odmora treba da počne. TFT termostati ga zaokružuju naniže na pun sat."
+        },
+        "end_date": {
+          "name": "Datum završetka",
+          "description": "Datum i vreme kada raspored odmora treba da se završi i kada se nastavlja uobičajeni program. TFT termostati ga zaokružuju naniže na pun sat."
+        },
+        "mode": {
+          "name": "Režim",
+          "description": "Režim grejanja koji se koristi tokom perioda odmora."
+        }
+      }
+    },
+    "cancel_holiday_schedule": {
+      "name": "Otkaži raspored odmora",
+      "description": "Otkazuje aktivni ili zakazani odmor za sve termostate u instalaciji i vraća ih na uobičajeni nedeljni program.",
+      "fields": {
+        "entity_id": {
+          "name": "Termostat",
+          "description": "Bilo koji entitet termostata iz instalacije (otkazivanje važi za celu instalaciju)."
+        }
+      }
+    },
+    "import_historical_statistics": {
+      "name": "Uvezi istorijske statistike",
+      "description": "Uvozi istorijske podatke o potrošnji energije kao spoljne statistike. Podaci će se prikazati kao zasebna spoljna statistika (npr. fenix_tft:device_name_history) koja se može dodati na Energetsku tablu bez uticaja na trenutne podatke glavnog senzora. Podržava ciljane dopune pomoću `days_back` ili uvoz cele istorije u godišnjim serijama.",
+      "fields": {
+        "energy_entity": {
+          "name": "Entitet energije",
+          "description": "Izaberite senzor potrošnje energije za koji želite da uvezete istorijske podatke. Podaci će biti uvezeni kao zasebna spoljna statistika."
+        },
+        "days_back": {
+          "name": "Dana za uvoz",
+          "description": "Broj dana istorijskih podataka za uvoz (1–365). Zanemaruje se pri uvozu cele dostupne istorije."
+        },
+        "import_all_history": {
+          "name": "Uvezi celu dostupnu istoriju",
+          "description": "Uvozi sve istorijske podatke o energiji dostupne u Fenix-u u uzastopnim godišnjim serijama. Kada je uključeno, `days_back` se zanemaruje."
+        }
+      }
+    }
+  },
+  "issues": {
+    "coordinator_unavailable": {
+      "title": "Nije moguće povezati se sa Fenix Control",
+      "description": "Integracija nije uspela da se poveže sa Fenix Control cloud API-jem {consecutive_failures} puta zaredom. Da biste to rešili:\n1. Proverite internet vezu.\n2. Proverite da li je Fenix cloud servis dostupan.\n3. Ponovo učitajte integraciju preko **Podešavanja → Uređaji i usluge → Fenix Control → ⋮ → Ponovo učitaj**.\n4. Ako se problem nastavi, ponovo podesite podatke naloga."
+    }
+  },
+  "exceptions": {
+    "end_date_before_start": {
+      "message": "Datum završetka mora biti posle datuma početka."
+    },
+    "entity_not_found": {
+      "message": "Entitet {entity_id} nije pronađen ili nije povezan sa važećom instalacijom."
+    },
+    "installation_id_missing": {
+      "message": "Nedostaje ID instalacije za izabrani uređaj."
+    },
+    "api_error_set_holiday": {
+      "message": "Podešavanje rasporeda odmora nije uspelo. Proverite vezu i pokušajte ponovo."
+    },
+    "api_error_cancel_holiday": {
+      "message": "Otkazivanje rasporeda odmora nije uspelo. Proverite vezu i pokušajte ponovo."
+    },
+    "integration_not_loaded": {
+      "message": "Integracija nije učitana. Ponovo učitajte integraciju i pokušajte ponovo."
+    },
+    "device_not_found": {
+      "message": "Uređaj za izabrani entitet nije pronađen."
+    },
+    "device_id_missing": {
+      "message": "Nedostaje ID uređaja za izabrani uređaj."
+    },
+    "device_data_not_found": {
+      "message": "Podaci o uređaju nisu pronađeni u koordinatoru."
+    },
+    "room_installation_missing": {
+      "message": "Nedostaje ID prostorije ili instalacije za izabrani uređaj."
+    },
+    "no_entity_selected": {
+      "message": "Izaberite senzor energije za koji želite da uvezete podatke."
+    },
+    "import_failed": {
+      "message": "Uvoz istorijskih statistika nije uspeo. Proverite zapise za više detalja."
+    },
+    "missing_subscription_id": {
+      "message": "Nedostaje ID pretplate; nije moguće uvesti istorijske podatke. Ponovo se autentifikujte ili proverite dozvole naloga."
+    },
+    "temperature_out_of_range": {
+      "message": "Temperatura {temp}°C je izvan dozvoljenog opsega. Mora biti između {min}°C i {max}°C."
+    },
+    "temperature_step_invalid": {
+      "message": "Temperatura {temp}°C nije usklađena sa korakom od {step}°C."
+    },
+    "no_target_mode": {
+      "message": "Termostat je isključen ili u režimu bez ciljne temperature. Izaberite HVAC režim zajedno sa temperaturom ili prvo uključite termostat."
+    },
+    "unsupported_hvac_mode": {
+      "message": "HVAC režim {hvac_mode} nije podržan."
+    },
+    "api_error_set_temperature": {
+      "message": "Podešavanje ciljne temperature nije uspelo. Proverite vezu i pokušajte ponovo."
+    },
+    "api_error_set_hvac_mode": {
+      "message": "Podešavanje HVAC režima nije uspelo. Proverite vezu i pokušajte ponovo."
+    },
+    "api_error_set_preset_mode": {
+      "message": "Podešavanje unapred podešenog režima nije uspelo. Proverite vezu i pokušajte ponovo."
+    },
+    "auth_failed": {
+      "message": "Autentifikacija sa FENIX cloud-om nije uspela. Ponovo autentifikujte integraciju."
+    }
+  }
+}
